@@ -20,8 +20,40 @@ export interface AuthUser {
   id: number;
   name: string;
   email: string;
+  avatar_url?: string | null;
   student?: StudentProfile | null;
 }
+
+const API_ORIGIN = (() => {
+  try {
+    return new URL(API_BASE_URL).origin;
+  } catch {
+    return '';
+  }
+})();
+
+/**
+ * The API returns the stored avatar as an absolute URL built from APP_URL, which
+ * can be a relative path or an http:// host. Resolve it against the API origin
+ * so <img> renders it on the https site instead of being blocked.
+ */
+export const normalizeAvatarUrl = (raw?: string | null): string | undefined => {
+  const value = (raw ?? '').trim();
+  if (!value) return undefined;
+  if (value.startsWith('data:') || value.startsWith('blob:')) return value;
+
+  try {
+    const base =
+      API_ORIGIN || (typeof window !== 'undefined' ? window.location.origin : undefined);
+    const parsed = new URL(value, base);
+    if (typeof window !== 'undefined' && window.location.protocol === 'https:' && parsed.protocol === 'http:') {
+      parsed.protocol = 'https:';
+    }
+    return parsed.toString();
+  } catch {
+    return value;
+  }
+};
 
 export const loginUser = async (email: string, password: string): Promise<AuthUser> => {
   const response = await fetch(`${API_BASE_URL}/auth/login`, {
@@ -145,7 +177,11 @@ export const uploadUserAvatarApi = async (userId: number, imageBlobOrFile: Blob 
   }
 
   const data = await response.json();
-  return data.avatar_url;
+  const avatarUrl = normalizeAvatarUrl(data.avatar_url);
+  if (!avatarUrl) {
+    throw new Error('The server did not return the saved photo.');
+  }
+  return avatarUrl;
 };
 
 export const updateUserProfileApi = async (

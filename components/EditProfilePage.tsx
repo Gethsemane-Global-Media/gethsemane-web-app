@@ -39,6 +39,7 @@ const EditProfilePage: React.FC<EditProfilePageProps> = ({ onNavigateBack }) => 
 
   const [selectedBlob, setSelectedBlob] = useState<Blob | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadWarning, setUploadWarning] = useState<string | null>(null);
 
   const handleImageClick = () => {
     fileInputRef.current?.click();
@@ -53,6 +54,8 @@ const EditProfilePage: React.FC<EditProfilePageProps> = ({ onNavigateBack }) => 
       alert('Please select a valid image file.');
       return;
     }
+
+    setUploadWarning(null);
 
     const reader = new FileReader();
     reader.onload = (event) => {
@@ -102,15 +105,19 @@ const EditProfilePage: React.FC<EditProfilePageProps> = ({ onNavigateBack }) => 
   };
 
   const handleSave = async () => {
+    if (isUploading) return;
     setIsUploading(true);
+    setUploadWarning(null);
     let finalAvatarUrl = formData.avatarUrl;
+    let photoLocalOnly = false;
 
     try {
       if (user?.id && selectedBlob) {
         try {
           finalAvatarUrl = await uploadUserAvatarApi(user.id, selectedBlob);
         } catch (apiError) {
-          console.warn('Backend avatar upload skipped or failed, using local avatar:', apiError);
+          console.warn('Avatar upload failed, keeping the local photo:', apiError);
+          photoLocalOnly = true;
         }
       }
     } finally {
@@ -128,6 +135,14 @@ const EditProfilePage: React.FC<EditProfilePageProps> = ({ onNavigateBack }) => 
         avatarUrl: updatedFormData.avatarUrl,
       });
     }
+
+    if (photoLocalOnly) {
+      setUploadWarning(
+        "Your photo is saved on this device, but it could not be uploaded to your account. Check your connection and press Save Changes to try again."
+      );
+      return;
+    }
+
     onNavigateBack();
   };
 
@@ -184,6 +199,14 @@ const EditProfilePage: React.FC<EditProfilePageProps> = ({ onNavigateBack }) => 
           >
             Change photo
           </button>
+          <p className="mt-1 text-[11px] text-gray-500">
+            Pick any image from your device (JPG, PNG or WebP).
+          </p>
+          {uploadWarning && (
+            <p role="alert" className="mt-2 max-w-xs text-xs text-amber-700">
+              {uploadWarning}
+            </p>
+          )}
         </section>
 
         <section className="mt-10 space-y-6">
@@ -216,9 +239,10 @@ const EditProfilePage: React.FC<EditProfilePageProps> = ({ onNavigateBack }) => 
         <section className="mt-auto pt-10">
           <button
             onClick={handleSave}
-            className="w-full py-4 bg-brand-dark text-white rounded-full font-semibold text-base hover:bg-opacity-90 transition-colors shadow-md cursor-pointer"
+            disabled={isUploading}
+            className="w-full py-4 bg-brand-dark text-white rounded-full font-semibold text-base hover:bg-opacity-90 transition-colors shadow-md cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            Save Changes
+            {isUploading ? 'Saving…' : 'Save Changes'}
           </button>
         </section>
       </main>

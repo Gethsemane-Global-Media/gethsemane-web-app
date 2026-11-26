@@ -4,6 +4,7 @@ import {
   registerUser,
   loginWithGoogleApi,
   linkStudentAccount,
+  normalizeAvatarUrl,
   AuthUser,
 } from '../services/authService';
 
@@ -100,6 +101,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       userId: authUser.id,
       name: authUser.name,
       email: authUser.email,
+      avatarUrl: normalizeAvatarUrl(authUser.avatar_url),
       role: authUser.student ? 'Discipleship Candidate' : 'Community Member',
       student: authUser.student || null,
     };
