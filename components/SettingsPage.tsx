@@ -37,23 +37,9 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
     { icon: <NotificationIcon />, label: 'Reminder settings', onClick: onNavigateToNotificationSettings },
   ];
 
-  const handleShare = async () => {
-    const shareData = {
-      title: 'Gethsemane',
-      text: 'Join me on Gethsemane to grow your faith!',
-      url: window.location.origin,
-    };
-
-    if (navigator.share) {
-      try {
-        await navigator.share(shareData);
-      } catch {
-        setShowShareModal(true);
-      }
-    } else {
-      setShowShareModal(true);
-    }
-  };
+  // The share card carries the QR code and the actions, so it always opens
+  // instead of handing the invite straight to the OS share sheet.
+  const handleShare = () => setShowShareModal(true);
 
   return (
     <div className="flex-grow flex flex-col min-h-screen overflow-y-auto pb-36">

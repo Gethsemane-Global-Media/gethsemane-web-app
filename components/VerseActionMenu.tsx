@@ -1,4 +1,5 @@
 import React, { useRef, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Bookmark } from '../types';
 import { CopyIcon } from './icons/CopyIcon';
 import { ShareIcon } from './icons/ShareIcon';
@@ -6,6 +7,7 @@ import { BookmarkIcon } from './icons/BookmarkIcon';
 import { EditIcon } from './icons/EditIcon';
 import { WhatsAppIcon } from './icons/WhatsAppIcon';
 import { TwitterXIcon } from './icons/TwitterXIcon';
+import ShareModal from './ShareModal';
 
 interface VerseActionMenuProps {
   verse: Bookmark;
@@ -26,9 +28,11 @@ const VerseActionMenu: React.FC<VerseActionMenuProps> = ({
 }) => {
   const menuRef = useRef<HTMLDivElement>(null);
   const [isCopied, setIsCopied] = useState(false);
+  const [showShare, setShowShare] = useState(false);
 
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent) => {
+      if (showShare) return;
       if (
         menuRef.current &&
         !menuRef.current.contains(event.target as Node) &&
@@ -40,7 +44,7 @@ const VerseActionMenu: React.FC<VerseActionMenuProps> = ({
 
     document.addEventListener('mousedown', handleOutsideClick);
     return () => document.removeEventListener('mousedown', handleOutsideClick);
-  }, [onClose, targetElement]);
+  }, [onClose, targetElement, showShare]);
 
   const handleCopy = async () => {
     try {
@@ -74,30 +78,16 @@ const VerseActionMenu: React.FC<VerseActionMenuProps> = ({
     onClose();
   };
 
-  const handleShare = async () => {
-    const shareData = {
-      title: `${verse.book} ${verse.chapter}:${verse.verse}`,
-      text: `"${verse.text}" - ${verse.book} ${verse.chapter}:${verse.verse}`,
-      url: window.location.origin,
-    };
-    try {
-      if (navigator.share) {
-        await navigator.share(shareData);
-      } else {
-        await handleCopy();
-      }
-    } catch (err) {
-      console.error('Error sharing:', err);
-    } finally {
-      onClose();
-    }
-  };
+  const handleShare = () => setShowShare(true);
+
+  const verseQuote = `"${verse.text}" - ${verse.book} ${verse.chapter}:${verse.verse}`;
 
   const menuPosition = {
     top: Math.max(8, targetElement.offsetTop - 56),
   };
 
   return (
+    <>
     <div
       ref={menuRef}
       className="absolute left-1/2 -translate-x-1/2 z-30 animate-fade-in"
@@ -175,6 +165,21 @@ const VerseActionMenu: React.FC<VerseActionMenuProps> = ({
         </button>
       </div>
     </div>
+    {showShare &&
+      createPortal(
+        <ShareModal
+          onClose={() => {
+            setShowShare(false);
+            onClose();
+          }}
+          title={`${verse.book} ${verse.chapter}:${verse.verse}`}
+          caption={verse.text}
+          copyText={`${verseQuote} ${window.location.origin}`}
+          shareUrl={window.location.origin}
+        />,
+        document.body
+      )}
+    </>
   );
 };
 
