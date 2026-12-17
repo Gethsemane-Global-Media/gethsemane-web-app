@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'behold-pwa-v3';
+const CACHE_VERSION = 'behold-pwa-v4';
 const STATIC_ASSETS = [
   '/',
   '/manifest.json',
@@ -33,6 +33,52 @@ self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }
+});
+
+// Web Push: show the service reminder sent by the Laravel API.
+// This works even when no tab of the site is open.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (error) {
+    data = { body: event.data ? event.data.text() : '' };
+  }
+
+  const title = data.title || 'Gethsemane';
+  const options = {
+    body: data.body || 'Prepare for service today.',
+    icon: data.icon || '/images/logos/gkni-logo.png',
+    badge: data.icon || '/images/logos/gkni-logo.png',
+    tag: data.tag || 'gethsemane-service-reminder',
+    renotify: true,
+    data: { url: data.url || '/' },
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+
+  const targetUrl = new URL(
+    (event.notification.data && event.notification.data.url) || '/',
+    self.location.origin
+  ).href;
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if (client.url === targetUrl && 'focus' in client) {
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return undefined;
+    })
+  );
 });
 
 self.addEventListener('fetch', (event) => {
@@ -92,4 +138,3 @@ self.addEventListener('fetch', (event) => {
     })
   );
 });
-

@@ -4,6 +4,13 @@ import {
   NotificationSettings,
   Day,
 } from '../hooks/useNotificationSettings';
+import { useServiceReminderSettings } from '../hooks/useServiceReminder';
+import { useAuth } from '../context/AuthContext';
+import {
+  isWebPushSupported,
+  subscribeToServiceReminderPush,
+  unsubscribeFromServiceReminderPush,
+} from '../services/webPushService';
 import { ChevronLeftIcon } from './icons/ChevronLeftIcon';
 import { ChevronDownIcon } from './icons/ChevronDownIcon';
 
@@ -112,6 +119,11 @@ const NotificationSettingsPage: React.FC<NotificationSettingsPageProps> = ({ onN
   const [savedSettings, updateSettings] = useNotificationSettings();
   const [settings, setSettings] = useState<NotificationSettings>(savedSettings);
   const [isSettingMode, setIsSettingMode] = useState(savedSettings.isConfigured);
+  const [savedServiceSettings, setServiceEnabled] = useServiceReminderSettings();
+  const [serviceEnabled, setServiceEnabledLocal] = useState(savedServiceSettings.enabled);
+  const [pushError, setPushError] = useState<string | null>(null);
+  const { user } = useAuth();
+  const userId = user?.userId ?? user?.id;
 
   const hours = Array.from({ length: 12 }, (_, i) => i + 1);
   const minutes = Array.from({ length: 60 }, (_, i) => i);
@@ -120,15 +132,44 @@ const NotificationSettingsPage: React.FC<NotificationSettingsPageProps> = ({ onN
     if (!isSettingMode) setIsSettingMode(true);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const nextSettings: NotificationSettings = {
       ...settings,
       isConfigured: isSettingMode && settings.repeatDays.length > 0,
     };
     updateSettings(nextSettings);
-    if (nextSettings.isConfigured && 'Notification' in window && Notification.permission === 'default') {
-      Notification.requestPermission().catch(() => {});
+
+    if (
+      (nextSettings.isConfigured || serviceEnabled) &&
+      'Notification' in window &&
+      Notification.permission === 'default'
+    ) {
+      try {
+        await Notification.requestPermission();
+      } catch {
+        // The browser refused to show the permission prompt.
+      }
     }
+
+    if (serviceEnabled) {
+      if (!isWebPushSupported()) {
+        setPushError('This browser does not support push reminders. Install the app or use Chrome, Edge, Firefox or Safari.');
+        return;
+      }
+      const saved = await subscribeToServiceReminderPush(userId);
+      if (!saved) {
+        setPushError(
+          Notification.permission === 'denied'
+            ? 'Notifications are blocked for this site. Allow them in your browser settings, then save again.'
+            : 'Could not turn on service reminders now. Check your connection and save again.'
+        );
+        return;
+      }
+    } else {
+      await unsubscribeFromServiceReminderPush();
+    }
+
+    setServiceEnabled(serviceEnabled);
     onNavigateBack();
   };
 
@@ -262,6 +303,37 @@ const NotificationSettingsPage: React.FC<NotificationSettingsPageProps> = ({ onN
           </section>
         )}
 
+        <section className="mb-8">
+          <h2 className="text-lg font-medium text-brand-dark mb-1">Service reminders</h2>
+          <p className="text-sm text-brand-secondary mb-4">
+            A reminder at 1:00 PM on Sunday for the 5:00 PM service, and on
+            Thursday for the 6:00 PM service. It arrives even when this site is
+            closed.
+          </p>
+          <button
+            role="switch"
+            aria-checked={serviceEnabled}
+            aria-label="Service reminders"
+            onClick={() => setServiceEnabledLocal((v) => !v)}
+            className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors ${
+              serviceEnabled ? 'bg-brand-green' : 'bg-gray-300'
+            }`}
+          >
+            <span
+              className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                serviceEnabled ? 'translate-x-6' : 'translate-x-1'
+              }`}
+            />
+          </button>
+          {serviceEnabled && 'Notification' in window && Notification.permission === 'denied' && (
+            <p className="text-xs text-red-600 mt-3">
+              Notifications are blocked for this site. Allow them in your browser
+              settings to get the reminder.
+            </p>
+          )}
+          {pushError && <p className="text-xs text-red-600 mt-3">{pushError}</p>}
+        </section>
+
         <section className="mt-auto flex items-center justify-between pt-8 pb-20">
           <button
             onClick={onNavigateBack}
@@ -271,14 +343,14 @@ const NotificationSettingsPage: React.FC<NotificationSettingsPageProps> = ({ onN
           </button>
           {isSettingMode ? (
             <button
-              onClick={handleSave}
+              onClick={() => void handleSave()}
               className="px-10 py-3 bg-brand-dark text-white rounded-full font-semibold text-lg hover:bg-opacity-90 transition-colors"
             >
               Save
             </button>
           ) : (
             <button
-              onClick={handleSave}
+              onClick={() => void handleSave()}
               className="text-brand-dark font-medium text-lg hover:text-brand-primary transition-colors"
             >
               Save

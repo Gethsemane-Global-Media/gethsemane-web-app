@@ -21,7 +21,13 @@ import { useUserProfile, getFirstName } from '../hooks/useUserProfile';
 import { useAuth } from '../context/AuthContext';
 import BookmarksPage from './BookmarksPage';
 import ReminderBanner from './ReminderBanner';
+import ServiceReminderBanner from './ServiceReminderBanner';
 import { getStoredNotificationSettings } from '../hooks/useNotificationSettings';
+import {
+  getStoredServiceReminderSettings,
+  useServiceReminderPush,
+  useServiceReminderBanner,
+} from '../hooks/useServiceReminder';
 import { SermonLibraryPage } from './SermonLibraryPage';
 import { SermonDetailPage } from './SermonDetailPage';
 import { MessageTrackerPage } from './MessageTrackerPage';
@@ -215,6 +221,8 @@ const MainApp: React.FC = () => {
   const [planReadingSession, setPlanReadingSession] = useState<PlanReadingSession | null>(null);
   const [isDailyTaskCompleted, setIsDailyTaskCompleted] = useState(false);
   const [notificationSettings, setNotificationSettings] = useState(getStoredNotificationSettings);
+  const [serviceReminderSettings, setServiceReminderSettings] = useState(getStoredServiceReminderSettings);
+  const { user } = useAuth();
 
   // Sync browser Back/Forward navigation with active view
   useEffect(() => {
@@ -265,9 +273,14 @@ const MainApp: React.FC = () => {
   // Re-read saved notification settings when navigating (e.g. back from the settings page).
   useEffect(() => {
     setNotificationSettings(getStoredNotificationSettings());
+    setServiceReminderSettings(getStoredServiceReminderSettings());
   }, [currentView]);
 
   const { showBanner, dismissBanner } = useDailyReminder(notificationSettings, isDailyTaskCompleted);
+  useServiceReminderPush(serviceReminderSettings.enabled, user?.userId ?? user?.id);
+  const { slot: serviceSlot, dismiss: dismissServiceBanner } = useServiceReminderBanner(
+    serviceReminderSettings.enabled
+  );
 
   const todaysReading = useMemo(() => {
     if (!activePlan?.startDate) return null;
@@ -605,7 +618,6 @@ const MainApp: React.FC = () => {
   ].includes(currentView);
 
 
-  const { user } = useAuth();
   const activeUserName = user?.name || profile?.name || 'Disciple';
 
   return (
@@ -647,6 +659,10 @@ const MainApp: React.FC = () => {
             </div>
           </header>
         ) : null}
+
+      {currentView === 'home' && serviceSlot && (
+        <ServiceReminderBanner slot={serviceSlot} onDismiss={dismissServiceBanner} />
+      )}
 
       {currentView === 'home' && showBanner && activePlan && (
         <ReminderBanner
