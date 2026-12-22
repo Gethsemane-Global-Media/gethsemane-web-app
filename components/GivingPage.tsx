@@ -84,14 +84,14 @@ export const GivingPage: React.FC<Props> = ({ onNavigateBack }) => {
           <span className="text-xs font-semibold">Home</span>
         </button>
 
-        <h1 className="text-xs font-bold text-brand-dark">Kingdom Giving</h1>
+        <h1 className="text-xs font-bold text-brand-dark lg:text-lg">Kingdom Giving</h1>
 
         <div className="w-8" />
       </div>
 
-      <div className="mx-auto max-w-2xl px-4 pt-4 space-y-4">
+      <div className="mx-auto max-w-2xl px-4 pt-4 space-y-4 lg:max-w-none lg:px-0 lg:pt-6 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start">
         {/* Banner */}
-        <div className="rounded-3xl bg-brand-dark p-6 text-white shadow-sm">
+        <div className="rounded-3xl bg-brand-dark p-6 text-white shadow-sm lg:col-span-2 lg:p-8">
           <span className="inline-block rounded-full bg-brand-green/20 px-3 py-1 text-[11px] font-semibold text-brand-green">
             Covenant Partnership
           </span>

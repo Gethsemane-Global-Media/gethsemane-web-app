@@ -110,7 +110,7 @@ const CalendarPage: React.FC<CalendarPageProps> = ({ plan, onNavigateBack }) => 
     const selectedReading = getReadingForDate(selectedDate);
 
     return (
-        <div className="bg-brand-bg min-h-screen max-w-md mx-auto flex flex-col p-6 pb-32 lg:max-w-2xl lg:pb-12 overflow-y-auto">
+        <div className="bg-brand-bg min-h-screen max-w-md mx-auto flex flex-col p-6 pb-32 lg:max-w-4xl lg:pb-12 overflow-y-auto">
             <header className="flex items-center h-16 shrink-0 -ml-2">
                 <button onClick={onNavigateBack} className="text-brand-primary p-2">
                     <ArrowLeftIcon />

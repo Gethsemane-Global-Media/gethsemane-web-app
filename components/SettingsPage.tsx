@@ -43,9 +43,10 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
 
   return (
     <div className="flex-grow flex flex-col min-h-screen overflow-y-auto pb-36 lg:pb-12">
-      <main className="flex-grow px-6 pt-6 flex flex-col">
-        <h1 className="text-4xl font-bold text-brand-dark">Settings</h1>
+      <main className="flex-grow px-6 pt-6 flex flex-col lg:px-0 lg:grid lg:grid-cols-2 lg:gap-x-12 lg:items-start lg:content-start">
+        <h1 className="text-4xl font-bold text-brand-dark lg:col-span-2">Settings</h1>
 
+        <div className="lg:col-start-1 lg:mt-8 lg:rounded-3xl lg:bg-white lg:border lg:border-gray-200/80 lg:shadow-sm lg:px-8 lg:pb-8">
         <section className="mt-8">
           <div className="flex items-start gap-5">
             <div className="shrink-0">
@@ -99,8 +100,10 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
           </button>
         </section>
 
+        </div>
+
         {/* Official Ministry Social & Broadcast Channels */}
-        <section className="mt-10 rounded-3xl bg-brand-bg/60 border border-gray-200/80 p-5 shadow-sm">
+        <section className="mt-10 rounded-3xl bg-brand-bg/60 border border-gray-200/80 p-5 shadow-sm lg:mt-8 lg:col-start-2 lg:row-start-2">
           <div className="flex items-center gap-2 mb-1">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-green/10 text-brand-green text-[10px] font-bold uppercase tracking-wider">
               Official Media
@@ -179,7 +182,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
           </div>
         </section>
 
-        <section className="mt-8 pt-4 text-center">
+        <section className="mt-8 pt-4 text-center lg:col-span-2">
           <button
             onClick={handleShare}
             className="inline-flex items-center justify-center gap-3 text-brand-accent font-semibold hover:underline cursor-pointer"

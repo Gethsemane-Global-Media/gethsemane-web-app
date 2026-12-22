@@ -150,7 +150,7 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack }) =>
           <span className="text-xs font-bold">Library</span>
         </button>
 
-        <div className="text-xs font-bold text-brand-dark truncate max-w-[200px]">
+        <div className="text-xs font-bold text-brand-dark truncate max-w-[200px] lg:max-w-xl lg:text-base">
           {sermon.title}
         </div>
 
@@ -175,9 +175,9 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack }) =>
         </button>
       </div>
 
-      <div className="mx-auto max-w-2xl px-3.5 sm:px-5 pt-3 space-y-3">
+      <div className="mx-auto max-w-2xl px-3.5 sm:px-5 pt-3 space-y-3 lg:max-w-none lg:px-0 lg:pt-6 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-6 lg:items-start">
         {/* Compact Media Player Card */}
-        <div className="overflow-hidden rounded-2xl bg-white border border-gray-200/90 shadow-2xs">
+        <div className="overflow-hidden rounded-2xl bg-white border border-gray-200/90 shadow-2xs lg:row-span-2">
           {/* Compact Media Selector Tabs */}
           <div className="flex border-b border-gray-100 p-1.5 gap-1.5 bg-gray-50/60">
             {hasPlayableVideo && (

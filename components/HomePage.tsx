@@ -37,6 +37,8 @@ interface HomePageProps {
   onNavigateToAnnouncements?: () => void;
   onNavigateToDiscipleship?: () => void;
   onNavigateToGiving?: () => void;
+  onNavigateToBible?: () => void;
+  onNavigateToSermons?: () => void;
 }
 
 const generateReadingSchedule = (plan: Plan): string[] => {
@@ -81,6 +83,8 @@ const HomePage: React.FC<HomePageProps> = ({
   onNavigateToAnnouncements,
   onNavigateToDiscipleship,
   onNavigateToGiving,
+  onNavigateToBible,
+  onNavigateToSermons,
 }) => {
   const [bibleFact, setBibleFact] = useState<string>('');
   const [isLoadingFact, setIsLoadingFact] = useState(true);
@@ -609,8 +613,41 @@ const HomePage: React.FC<HomePageProps> = ({
     </section>
   ) : null;
 
+  // Desktop only: shortcuts that fill the wide home column. Phones use the tab bar instead.
+  const quickLinks = [
+    { label: 'Read the Bible', hint: 'KJV, AMP and NLT', onClick: onNavigateToBible, path: 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253' },
+    { label: 'Sermons', hint: 'Messages and teachings', onClick: onNavigateToSermons, path: 'M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3' },
+    { label: 'Reading plans', hint: 'Join or create a plan', onClick: onNavigateToPlan, path: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' },
+    { label: 'Announcements', hint: 'News from the ministry', onClick: onNavigateToAnnouncements, path: 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9' },
+  ].filter((link) => Boolean(link.onClick));
+
+  const quickAccessSection = quickLinks.length > 0 ? (
+    <section className="hidden lg:block mt-10">
+      <h3 className="text-base font-semibold text-brand-dark">Quick access</h3>
+      <div className="mt-4 grid grid-cols-2 2xl:grid-cols-4 gap-4">
+        {quickLinks.map((link) => (
+          <button
+            key={link.label}
+            onClick={link.onClick}
+            className="group flex items-center gap-4 p-5 rounded-3xl bg-white border border-gray-200 shadow-xs hover:shadow-md hover:border-brand-primary/30 text-left transition-all cursor-pointer"
+          >
+            <span className="w-12 h-12 shrink-0 rounded-2xl bg-brand-primary/10 text-brand-primary flex items-center justify-center group-hover:bg-brand-primary group-hover:text-white transition-colors">
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={link.path} />
+              </svg>
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-brand-dark">{link.label}</span>
+              <span className="block text-xs text-brand-secondary mt-0.5">{link.hint}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
+  ) : null;
+
   return (
-    <main className="flex-grow px-6 pt-2 overflow-y-auto lg:px-0 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,380px)] xl:gap-x-10 xl:items-start">
+    <main className="flex-grow px-6 pt-2 overflow-y-auto lg:px-0 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,420px)] 2xl:grid-cols-[minmax(0,1fr)_minmax(0,480px)] xl:gap-x-12 xl:items-start">
       {activePlan && planDetails && planDetails.todaysReading ? (
         <>
           <div className="min-w-0">
@@ -643,6 +680,7 @@ const HomePage: React.FC<HomePageProps> = ({
           )}
 
           {doYouKnowSection}
+          {quickAccessSection}
           {liveStreamSection}
           {announcementsSection}
           </div>
@@ -663,6 +701,7 @@ const HomePage: React.FC<HomePageProps> = ({
            </section>
            
            {doYouKnowSection}
+           {quickAccessSection}
            {liveStreamSection}
            {announcementsSection}
            </div>

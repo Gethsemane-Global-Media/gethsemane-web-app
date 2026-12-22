@@ -171,7 +171,7 @@ export const MessageTrackerPage: React.FC<{ onNavigateBack?: () => void }> = ({ 
             No tracked sermon listening activity yet. Start listening to any message in the Church Library to automatically record your spiritual milestones.
           </div>
         ) : (
-          <div className="space-y-3.5">
+          <div className="space-y-3.5 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4">
             {progressItems.map((item) => {
               const minutes = Math.floor((item.played_seconds || 0) / 60);
               return (

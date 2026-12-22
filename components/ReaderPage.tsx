@@ -517,7 +517,7 @@ export default function ReaderPage({
       </main>
 
       {!isSearching && isPlanReadingMode && (
-        <div className="fixed bottom-24 left-0 right-0 max-w-md mx-auto z-20 pointer-events-none lg:bottom-8 lg:left-64 lg:max-w-3xl">
+        <div className="fixed bottom-24 left-0 right-0 max-w-md mx-auto z-20 pointer-events-none lg:bottom-8 lg:left-64 lg:max-w-5xl">
           <div className="flex justify-center items-center gap-6 px-6 pointer-events-auto">
             <button
               onClick={handlePrevChapter}
@@ -549,7 +549,7 @@ export default function ReaderPage({
       )}
 
       {!isSearching && !isPlanReadingMode && (
-        <div className="fixed bottom-20 left-0 right-0 max-w-md mx-auto bg-brand-bg/95 backdrop-blur-sm z-20 lg:bottom-0 lg:left-64 lg:max-w-3xl lg:px-8">
+        <div className="fixed bottom-20 left-0 right-0 max-w-md mx-auto bg-brand-bg/95 backdrop-blur-sm z-20 lg:bottom-0 lg:left-64 lg:max-w-5xl lg:px-8">
           <div className="flex justify-between items-center p-4 border-t border-gray-200">
             <button onClick={handlePrevChapter} disabled={!canGoPrevChapter} aria-disabled={!canGoPrevChapter} className="flex items-center gap-2 text-brand-primary disabled:text-brand-inactive p-2" aria-label="Previous Chapter"><ChevronLeftIcon /></button>
             <button onClick={handleToggleAudio} className="text-brand-dark p-3 bg-white rounded-full shadow-md" aria-label={isPlaying ? "Stop audio scripture" : "Play audio scripture"}>{isPlaying ? <PauseIcon /> : <PlayIcon />}</button>

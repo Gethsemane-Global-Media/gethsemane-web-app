@@ -26,7 +26,7 @@ const BookmarksPage: React.FC<BookmarksPageProps> = ({ onNavigateBack, onNavigat
             <h1 className="text-4xl font-medium text-brand-primary">Bookmarks</h1>
             
             {bookmarks.length > 0 ? (
-                <div className="mt-8 space-y-4">
+                <div className="mt-8 space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 2xl:grid-cols-3 lg:gap-4">
                     {bookmarks.map((bookmark, index) => (
                         <div key={index} className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
                             <button onClick={() => handleBookmarkClick(bookmark)} className="w-full text-left">

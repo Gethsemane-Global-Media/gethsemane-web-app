@@ -55,12 +55,12 @@ export const AnnouncementsPage: React.FC<Props> = ({ onNavigateBack }) => {
           <span className="text-xs font-semibold">Home</span>
         </button>
 
-        <h1 className="text-xs font-bold text-brand-dark">News & Announcements</h1>
+        <h1 className="text-xs font-bold text-brand-dark lg:text-lg">News & Announcements</h1>
 
         <div className="w-8" />
       </div>
 
-      <div className="mx-auto max-w-2xl px-4 pt-4 space-y-4">
+      <div className="mx-auto max-w-2xl px-4 pt-4 space-y-4 lg:max-w-none lg:px-0 lg:pt-6 lg:space-y-6">
         {/* Banner */}
         <div className="rounded-3xl bg-brand-dark p-5 sm:p-6 text-white shadow-sm">
           <span className="inline-block rounded-full bg-brand-green/20 px-3 py-1 text-[11px] font-semibold text-brand-green">
@@ -130,7 +130,7 @@ export const AnnouncementsPage: React.FC<Props> = ({ onNavigateBack }) => {
             No announcements found.
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 2xl:grid-cols-3 lg:gap-5 lg:items-start">
             {filtered.map((item) => {
               const isExpanded = expandedId === item.id;
 

@@ -199,7 +199,7 @@ const NotificationSettingsPage: React.FC<NotificationSettingsPageProps> = ({ onN
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-brand-bg">
+    <div className="flex flex-col min-h-screen bg-brand-bg lg:max-w-3xl lg:w-full lg:mx-auto">
       <header className="shrink-0 px-6 pt-4 pb-2">
         <button
           onClick={onNavigateBack}
