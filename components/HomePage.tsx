@@ -610,9 +610,10 @@ const HomePage: React.FC<HomePageProps> = ({
   ) : null;
 
   return (
-    <main className="flex-grow px-6 pt-2 overflow-y-auto">
+    <main className="flex-grow px-6 pt-2 overflow-y-auto lg:px-0 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:gap-x-10 lg:items-start">
       {activePlan && planDetails && planDetails.todaysReading ? (
         <>
+          <div className="min-w-0">
           {isDailyTaskCompleted ? (
             <section className="mt-6">
               <div className="flex justify-between items-start gap-4">
@@ -644,12 +645,16 @@ const HomePage: React.FC<HomePageProps> = ({
           {doYouKnowSection}
           {liveStreamSection}
           {announcementsSection}
+          </div>
+          <div className="lg:pt-4">
           {ministryHubSection}
           {officialChannelsSection}
-          <div className="pb-24" />
+          <div className="pb-24 lg:pb-12" />
+          </div>
         </>
       ) : (
          <>
+          <div className="min-w-0">
           <section>
             <div className="text-brand-primary pt-10">
                 <h1 className="text-2xl">Hello, {firstName}</h1>
@@ -660,10 +665,12 @@ const HomePage: React.FC<HomePageProps> = ({
            {doYouKnowSection}
            {liveStreamSection}
            {announcementsSection}
+           </div>
+           <div className="lg:pt-4">
            {ministryHubSection}
            {officialChannelsSection}
             
-            <section className="mt-8 pb-24">
+            <section className="mt-8 pb-24 lg:pb-12">
               <h3 className="text-base font-medium text-brand-primary">Today&apos;s task</h3>
               <div className="mt-3 bg-white p-5 rounded-2xl text-brand-dark shadow-sm text-center">
                 <p className="font-medium">{activePlan ? "You've completed this plan!" : "No active plan."}</p>
@@ -673,6 +680,7 @@ const HomePage: React.FC<HomePageProps> = ({
                 </button>
               </div>
             </section>
+           </div>
         </>
       )}
     </main>

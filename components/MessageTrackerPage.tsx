@@ -98,7 +98,7 @@ export const MessageTrackerPage: React.FC<{ onNavigateBack?: () => void }> = ({ 
   const inProgressCount = progressItems.filter((i) => !i.is_completed).length;
 
   return (
-    <div className="flex-1 w-full max-w-full p-4 sm:p-6 pb-28 overflow-x-hidden">
+    <div className="flex-1 w-full max-w-full p-4 sm:p-6 pb-28 overflow-x-hidden lg:pb-12">
       {/* Header */}
       <div className="relative overflow-hidden rounded-3xl bg-white border border-gray-200/80 p-5 sm:p-6 shadow-sm mb-6">
         <div className="flex flex-wrap items-center justify-between gap-2.5 mb-2">

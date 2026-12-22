@@ -197,6 +197,37 @@ const hashFromView = (view: AppView): string => {
   }
 };
 
+interface SidebarItem {
+  view: AppView;
+  label: string;
+  icon: React.ReactNode;
+}
+
+const DiscipleshipNavIcon = () => (
+  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l9-5-9-5-9 5 9 5z" />
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+  </svg>
+);
+
+const GivingNavIcon = () => (
+  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+  </svg>
+);
+
+// Side menu shown on wide screens in place of the bottom tab bar.
+const SIDEBAR_ITEMS: SidebarItem[] = [
+  { view: 'home', label: 'Home', icon: <HomeIcon size={20} /> },
+  { view: 'bible', label: 'Bible', icon: <BibleIcon size={20} /> },
+  { view: 'sermons', label: 'Sermons', icon: <MessageIcon className="w-5 h-5" /> },
+  { view: 'plan', label: 'Reading plans', icon: <PlanIcon size={20} /> },
+  { view: 'announcements', label: 'Announcements', icon: <NotificationIcon size={20} /> },
+  { view: 'discipleship', label: 'Discipleship', icon: <DiscipleshipNavIcon /> },
+  { view: 'giving', label: 'Giving', icon: <GivingNavIcon /> },
+  { view: 'settings', label: 'Settings', icon: <SettingsIcon size={20} /> },
+];
+
 const MainApp: React.FC = () => {
   const [currentView, setCurrentView] = useState<AppView>(viewFromHash);
   const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
@@ -599,6 +630,33 @@ const MainApp: React.FC = () => {
     );
   };
 
+  const isViewActive = (view: AppView): boolean => {
+    const subViews: Partial<Record<AppView, AppView[]>> = {
+      settings: ['notificationSettings', 'bookmarks'],
+      plan: ['planDetail', 'createPlan', 'calendar', 'readingCompleted'],
+      sermons: ['messageTracker', 'sermonDetail'],
+    };
+    return currentView === view || (subViews[view] ?? []).includes(currentView);
+  };
+
+  const SideNavButton: React.FC<{ item: SidebarItem }> = ({ item }) => {
+    const isActive = isViewActive(item.view);
+    return (
+      <button
+        onClick={() => handleNavigation(item.view)}
+        aria-current={isActive ? 'page' : undefined}
+        className={`w-full flex items-center gap-3 rounded-card-md px-4 py-2.5 text-sm transition-colors cursor-pointer ${
+          isActive
+            ? 'bg-brand-nav-active-bg text-brand-primary font-semibold'
+            : 'text-brand-neutral hover:bg-gray-100/80 hover:text-brand-dark font-medium'
+        }`}
+      >
+        <span className="w-5 h-5 flex items-center justify-center shrink-0">{item.icon}</span>
+        <span>{item.label}</span>
+      </button>
+    );
+  };
+
   const isHeaderHidden = [
     'editProfile',
     'notificationSettings',
@@ -620,66 +678,118 @@ const MainApp: React.FC = () => {
 
   const activeUserName = user?.name || profile?.name || 'Disciple';
 
+  // On wide screens (lg and up) the bottom tab bar becomes a side menu and the
+  // page content gets a comfortable width. Phones keep the original layout.
+  const desktopContentWidth =
+    currentView === 'home'
+      ? 'lg:max-w-6xl'
+      : currentView === 'bible' || currentView === 'readingCompleted'
+        ? 'lg:max-w-3xl'
+        : 'lg:max-w-4xl';
+
   return (
-    <div className="bg-brand-bg min-h-screen max-w-md mx-auto flex flex-col">
-      {!isHeaderHidden && currentView === 'home' ? (
-          <header className="flex items-center justify-between px-6 pt-5 pb-2 shrink-0">
-            <div className="flex items-center gap-2">
-              {/* Brand name removed from header as user is already in the app */}
-            </div>
-            <div className="flex items-center gap-3 ml-auto">
-              <button
-                onClick={() => handleNavigation('announcements')}
-                className="w-10 h-10 rounded-full bg-white border border-gray-200/80 shadow-xs flex items-center justify-center text-brand-dark hover:bg-gray-50 transition-colors cursor-pointer"
-                aria-label="Announcements & Notifications"
-                title="Notifications"
-              >
-                <NotificationIcon size={18} />
-              </button>
-              <button
-                onClick={() => handleNavigation('settings')}
-                className="w-10 h-10 rounded-full bg-white border border-gray-200/80 shadow-xs flex items-center justify-center text-brand-dark hover:bg-gray-50 transition-colors cursor-pointer"
-                aria-label="Settings"
-                title="Settings"
-              >
-                <SettingsIcon size={18} />
-              </button>
-              <button
-                onClick={() => handleNavigation('editProfile')}
-                className="w-10 h-10 rounded-full overflow-hidden border border-gray-200/80 shadow-xs flex items-center justify-center bg-gray-200 hover:opacity-90 transition-opacity cursor-pointer"
-                aria-label="Profile Avatar"
-                title="Profile"
-              >
-                {profile.avatarUrl ? (
-                  <img src={profile.avatarUrl} alt={activeUserName} className="w-full h-full object-cover" />
-                ) : (
-                  <AvatarIcon size={20} className="text-brand-dark" />
-                )}
-              </button>
-            </div>
-          </header>
-        ) : null}
+    <div className="bg-brand-bg min-h-screen max-w-md mx-auto flex flex-col lg:max-w-none lg:mx-0 lg:pl-64">
+      <aside
+        className="hidden lg:flex fixed inset-y-0 left-0 z-40 w-64 flex-col border-r border-gray-200/80 bg-white/80 backdrop-blur-sm"
+        aria-label="Main menu"
+      >
+        <button
+          onClick={() => handleNavigation('home')}
+          className="mx-4 mt-4 h-24 overflow-hidden rounded-card-md flex items-center justify-center cursor-pointer hover:bg-brand-nav-active-bg/60 transition-colors"
+          aria-label="Gethsemane home"
+        >
+          <img
+            src="/images/logos/gkni-logo.png"
+            alt="Gethsemane Kingdom Network Int'l"
+            className="w-44 h-44 max-w-none object-contain"
+          />
+        </button>
 
-      {currentView === 'home' && serviceSlot && (
-        <ServiceReminderBanner slot={serviceSlot} onDismiss={dismissServiceBanner} />
-      )}
+        <nav className="mt-4 flex-1 overflow-y-auto px-3 space-y-1">
+          {SIDEBAR_ITEMS.map((item) => (
+            <SideNavButton key={item.view} item={item} />
+          ))}
+        </nav>
 
-      {currentView === 'home' && showBanner && activePlan && (
-        <ReminderBanner
-          planTitle={activePlan.title}
-          onReadNow={() => {
-            dismissBanner();
-            if (todaysReading) {
-              handleContinueReading(todaysReading.book, todaysReading.chapters);
-            }
-          }}
-          onDismiss={dismissBanner}
-        />
-      )}
+        <button
+          onClick={() => handleNavigation('editProfile')}
+          className={`m-3 flex items-center gap-3 rounded-card-md border border-gray-200/80 bg-white p-3 text-left transition-colors cursor-pointer hover:bg-gray-50 ${currentView === 'editProfile' ? 'ring-2 ring-brand-primary/30' : ''}`}
+          aria-label="Your profile"
+        >
+          <span className="w-10 h-10 shrink-0 rounded-full overflow-hidden bg-gray-200 flex items-center justify-center">
+            {profile.avatarUrl ? (
+              <img src={profile.avatarUrl} alt="" className="w-full h-full object-cover" />
+            ) : (
+              <AvatarIcon size={20} className="text-brand-dark" />
+            )}
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-semibold text-brand-dark">{activeUserName}</span>
+            <span className="block truncate text-xs text-brand-neutral">View profile</span>
+          </span>
+        </button>
+      </aside>
 
-      {renderContent()}
+      <div className={`flex flex-col flex-grow w-full lg:mx-auto lg:px-8 lg:pt-4 ${desktopContentWidth}`}>
+        {!isHeaderHidden && currentView === 'home' ? (
+            <header className="flex items-center justify-between px-6 pt-5 pb-2 shrink-0">
+              <div className="flex items-center gap-2">
+                {/* Brand name removed from header as user is already in the app */}
+              </div>
+              <div className="flex items-center gap-3 ml-auto">
+                <button
+                  onClick={() => handleNavigation('announcements')}
+                  className="w-10 h-10 rounded-full bg-white border border-gray-200/80 shadow-xs flex items-center justify-center text-brand-dark hover:bg-gray-50 transition-colors cursor-pointer"
+                  aria-label="Announcements & Notifications"
+                  title="Notifications"
+                >
+                  <NotificationIcon size={18} />
+                </button>
+                <button
+                  onClick={() => handleNavigation('settings')}
+                  className="w-10 h-10 rounded-full bg-white border border-gray-200/80 shadow-xs flex items-center justify-center text-brand-dark hover:bg-gray-50 transition-colors cursor-pointer lg:hidden"
+                  aria-label="Settings"
+                  title="Settings"
+                >
+                  <SettingsIcon size={18} />
+                </button>
+                <button
+                  onClick={() => handleNavigation('editProfile')}
+                  className="w-10 h-10 rounded-full overflow-hidden border border-gray-200/80 shadow-xs flex items-center justify-center bg-gray-200 hover:opacity-90 transition-opacity cursor-pointer lg:hidden"
+                  aria-label="Profile Avatar"
+                  title="Profile"
+                >
+                  {profile.avatarUrl ? (
+                    <img src={profile.avatarUrl} alt={activeUserName} className="w-full h-full object-cover" />
+                  ) : (
+                    <AvatarIcon size={20} className="text-brand-dark" />
+                  )}
+                </button>
+              </div>
+            </header>
+          ) : null}
 
-      <footer className="fixed bottom-0 left-0 right-0 max-w-md mx-auto px-3 pb-3 z-30">
+        {currentView === 'home' && serviceSlot && (
+          <ServiceReminderBanner slot={serviceSlot} onDismiss={dismissServiceBanner} />
+        )}
+
+        {currentView === 'home' && showBanner && activePlan && (
+          <ReminderBanner
+            planTitle={activePlan.title}
+            onReadNow={() => {
+              dismissBanner();
+              if (todaysReading) {
+                handleContinueReading(todaysReading.book, todaysReading.chapters);
+              }
+            }}
+            onDismiss={dismissBanner}
+          />
+        )}
+
+        {renderContent()}
+      </div>
+
+      <footer className="fixed bottom-0 left-0 right-0 max-w-md mx-auto px-3 pb-3 z-30 lg:hidden">
           <div className="flex justify-around items-center h-20 px-2 bg-brand-bg/95 backdrop-blur-sm border border-gray-200/80 shadow-md rounded-card-lg">
               <NavButton tab="home" label="Home" icon={<HomeIcon size={20} />} />
               <NavButton tab="bible" label="Bible" icon={<BibleIcon size={20} />} />

@@ -128,7 +128,7 @@ const ReferenceSelectorPage: React.FC<ReferenceSelectorPageProps> = ({
         </div>
       )}
 
-      <main className="flex-grow overflow-y-auto px-6 pb-32 pt-4">
+      <main className="flex-grow overflow-y-auto px-6 pb-32 pt-4 lg:pb-12">
         {activeTab === 'books' && (
           <ul className="space-y-1">
             {filteredBooks.map((book) => (
@@ -200,7 +200,7 @@ const ReferenceSelectorPage: React.FC<ReferenceSelectorPageProps> = ({
 
       {/* Floating confirm button if user only chose chapter */}
       {activeTab === 'chapters' && (
-        <div className="fixed bottom-24 right-6 z-10">
+        <div className="fixed bottom-24 right-6 z-10 lg:bottom-8 lg:right-10">
           <button
             onClick={handleConfirm}
             className="w-14 h-14 bg-brand-dark text-white rounded-full flex items-center justify-center shadow-lg hover:bg-opacity-90 transition-colors cursor-pointer"

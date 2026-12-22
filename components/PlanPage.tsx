@@ -55,7 +55,7 @@ const PlanPage: React.FC<PlanPageProps> = ({
   };
 
   return (
-    <main className="flex-grow px-4 sm:px-6 pt-2 overflow-y-auto pb-36">
+    <main className="flex-grow px-4 sm:px-6 pt-2 overflow-y-auto pb-36 lg:pb-12">
       <h1 className="text-3xl sm:text-4xl font-bold text-brand-dark leading-tight">Plans</h1>
       <p className="text-brand-secondary mt-2 mb-6 text-sm leading-relaxed">
         Choose any community reading plan designed by GKNI discipleship leaders or create your own custom schedule.
@@ -99,14 +99,16 @@ const PlanPage: React.FC<PlanPageProps> = ({
             {filteredPlans.length} plan{filteredPlans.length !== 1 ? 's' : ''} available
           </p>
 
+          <div className="lg:grid lg:grid-cols-2 lg:gap-4 lg:mt-2">
           {filteredPlans.map((plan, index) => (
             <PlanCard
               key={plan.id}
               plan={plan}
               onSeeMore={onNavigateToPlanDetail}
-              className={index === 0 ? 'mt-2' : 'mt-4'}
+              className={`${index === 0 ? 'mt-2' : 'mt-4'} lg:mt-0`}
             />
           ))}
+          </div>
 
           {filteredPlans.length === 0 && (
             <div className="mt-10 text-center text-brand-secondary">
@@ -119,14 +121,16 @@ const PlanPage: React.FC<PlanPageProps> = ({
       {activeTab === 'my-plans' && (
         <div className="mt-6">
           {userPlans.length > 0 ? (
-            userPlans.map((plan, index) => (
+            <div className="lg:grid lg:grid-cols-2 lg:gap-4">
+            {userPlans.map((plan, index) => (
               <PlanCard
                 key={plan.id}
                 plan={plan}
                 onSeeMore={onNavigateToPlanDetail}
-                className={index === 0 ? 'mt-0' : 'mt-4'}
+                className={`${index === 0 ? 'mt-0' : 'mt-4'} lg:mt-0`}
               />
-            ))
+            ))}
+            </div>
           ) : (
             <div className="mt-8 rounded-2xl bg-white border border-gray-200/80 p-8 text-center text-brand-secondary shadow-2xs">
               <p className="font-semibold text-brand-dark text-sm">You haven&apos;t joined any plans yet.</p>

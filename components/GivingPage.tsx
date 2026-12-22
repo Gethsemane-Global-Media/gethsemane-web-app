@@ -71,7 +71,7 @@ export const GivingPage: React.FC<Props> = ({ onNavigateBack }) => {
   };
 
   return (
-    <div className="min-h-screen bg-brand-bg pb-24">
+    <div className="min-h-screen bg-brand-bg pb-24 lg:pb-12">
       {/* Top Header */}
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-gray-200/80 bg-white/90 px-4 py-3 backdrop-blur-md">
         <button

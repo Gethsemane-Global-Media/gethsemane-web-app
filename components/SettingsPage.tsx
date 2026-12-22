@@ -42,7 +42,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
   const handleShare = () => setShowShareModal(true);
 
   return (
-    <div className="flex-grow flex flex-col min-h-screen overflow-y-auto pb-36">
+    <div className="flex-grow flex flex-col min-h-screen overflow-y-auto pb-36 lg:pb-12">
       <main className="flex-grow px-6 pt-6 flex flex-col">
         <h1 className="text-4xl font-bold text-brand-dark">Settings</h1>
 

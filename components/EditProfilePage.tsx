@@ -158,7 +158,7 @@ const EditProfilePage: React.FC<EditProfilePageProps> = ({ onNavigateBack }) => 
         </button>
       </header>
 
-      <main className="flex-grow flex flex-col pb-24">
+      <main className="flex-grow flex flex-col pb-24 lg:pb-12">
         <h1 className="text-4xl font-medium text-brand-primary">Edit Profile</h1>
 
         {/* Profile Avatar Upload Section */}
