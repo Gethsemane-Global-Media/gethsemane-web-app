@@ -69,6 +69,8 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
       }
 
       await loginWithGoogle({
+        // Rooted verifies this signed token with Google before signing the person in.
+        id_token: response.credential,
         email: payload.email,
         name: payload.name || payload.given_name || 'Google User',
         google_id: payload.sub,

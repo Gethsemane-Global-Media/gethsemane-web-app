@@ -1,4 +1,5 @@
 import { getApiBaseUrl } from '../utils/apiConfig';
+import { authorizedFetch, clearAuthToken, getAuthToken, setAuthToken } from '../utils/authToken';
 
 const API_BASE_URL = getApiBaseUrl();
 
@@ -72,10 +73,13 @@ export const loginUser = async (email: string, password: string): Promise<AuthUs
   }
 
   const data = await response.json();
+  setAuthToken(data.token);
   return data.user;
 };
 
 export const loginWithGoogleApi = async (payload: {
+  /** Google's signed ID token (the `credential` from Google sign-in). Rooted checks it with Google. */
+  id_token?: string;
   email: string;
   name: string;
   google_id?: string;
@@ -109,6 +113,7 @@ export const loginWithGoogleApi = async (payload: {
   }
 
   const data = await response.json();
+  setAuthToken(data.token);
   return data.user;
 };
 
@@ -129,6 +134,7 @@ export const registerUser = async (name: string, email: string, password: string
   }
 
   const data = await response.json();
+  setAuthToken(data.token);
   return data.user;
 };
 
@@ -137,11 +143,10 @@ export const linkStudentAccount = async (
   matricNumber: string,
   studentPassword: string
 ): Promise<AuthUser> => {
-  const response = await fetch(`${API_BASE_URL}/auth/link-student`, {
+  const response = await authorizedFetch(`${API_BASE_URL}/auth/link-student`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Accept': 'application/json',
     },
     body: JSON.stringify({
       user_id: userId,
@@ -163,11 +168,8 @@ export const uploadUserAvatarApi = async (userId: number, imageBlobOrFile: Blob 
   const formData = new FormData();
   formData.append('avatar', imageBlobOrFile, 'avatar.jpg');
 
-  const response = await fetch(`${API_BASE_URL}/users/${userId}/avatar`, {
+  const response = await authorizedFetch(`${API_BASE_URL}/users/${userId}/avatar`, {
     method: 'POST',
-    headers: {
-      'Accept': 'application/json',
-    },
     body: formData,
   });
 
@@ -188,11 +190,10 @@ export const updateUserProfileApi = async (
   userId: number,
   payload: { name?: string; avatar_url?: string }
 ): Promise<AuthUser> => {
-  const response = await fetch(`${API_BASE_URL}/users/${userId}/profile`, {
+  const response = await authorizedFetch(`${API_BASE_URL}/users/${userId}/profile`, {
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json',
-      'Accept': 'application/json',
     },
     body: JSON.stringify(payload),
   });
@@ -206,3 +207,19 @@ export const updateUserProfileApi = async (
   return data.user;
 };
 
+
+/** Revoke this device's token on Rooted, then forget it here. Never throws. */
+export const logoutApi = async (): Promise<void> => {
+  const token = getAuthToken();
+  clearAuthToken();
+  if (!token) return;
+
+  try {
+    await fetch(`${API_BASE_URL}/auth/logout`, {
+      method: 'POST',
+      headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+    });
+  } catch {
+    // offline: the token still expires on its own
+  }
+};

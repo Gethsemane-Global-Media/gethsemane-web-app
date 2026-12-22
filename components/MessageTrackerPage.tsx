@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { getApiBaseUrl } from '../utils/apiConfig';
 import { Sermon, fetchSermons, getLocalSermonProgressMap } from '../services/sermonService';
 import { SermonPlayerModal } from './SermonPlayerModal';
+import { authorizedFetch } from '../utils/authToken';
 
 interface SermonProgressItem {
   id: number;
@@ -39,7 +40,7 @@ export const MessageTrackerPage: React.FC<{ onNavigateBack?: () => void }> = ({ 
         let remoteItems: SermonProgressItem[] = [];
         if (activeUserId) {
           try {
-            const res = await fetch(`${API_BASE_URL}/users/${activeUserId}/sermon-progress`);
+            const res = await authorizedFetch(`${API_BASE_URL}/users/${activeUserId}/sermon-progress`);
             if (res.ok) {
               remoteItems = await res.json();
             }
