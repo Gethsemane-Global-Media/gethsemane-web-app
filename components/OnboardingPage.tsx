@@ -1,5 +1,6 @@
-import React, { useState, TouchEvent } from 'react';
+import React, { useState, useEffect, TouchEvent, MouseEvent } from 'react';
 import { ArrowRightIcon } from './icons/ArrowRightIcon';
+import { ArrowLeftIcon } from './icons/ArrowLeftIcon';
 
 interface OnboardingPageProps {
   onOnboardingComplete: () => void;
@@ -52,6 +53,50 @@ const OnboardingPage: React.FC<OnboardingPageProps> = ({ onOnboardingComplete })
     setDragOffset(diff);
   };
 
+  // Mouse drag works like a swipe, so the slides also move with a mouse on desktop.
+  const handleMouseDown = (e: MouseEvent) => {
+    if (e.button !== 0) return;
+    if ((e.target as HTMLElement).closest('button')) return;
+    setTouchStartX(e.clientX);
+    setIsDragging(true);
+  };
+
+  const handleMouseMove = (e: MouseEvent) => {
+    if (touchStartX === null || !isDragging) return;
+    setDragOffset(e.clientX - touchStartX);
+  };
+
+  const goNext = () => {
+    if (currentStep < slides.length - 1) {
+      setCurrentStep(currentStep + 1);
+    } else {
+      onOnboardingComplete();
+    }
+  };
+
+  const goBack = () => {
+    if (currentStep > 0) setCurrentStep(currentStep - 1);
+  };
+
+  // Keyboard: left and right arrows move between slides, Enter moves on.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight') {
+        if (currentStep < slides.length - 1) setCurrentStep(currentStep + 1);
+      } else if (e.key === 'ArrowLeft') {
+        if (currentStep > 0) setCurrentStep(currentStep - 1);
+      } else if (e.key === 'Enter' && !(e.target as HTMLElement)?.closest?.('button')) {
+        if (currentStep < slides.length - 1) {
+          setCurrentStep(currentStep + 1);
+        } else {
+          onOnboardingComplete();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [currentStep, onOnboardingComplete]);
+
   const handleTouchEnd = () => {
     if (!isDragging || touchStartX === null) return;
 
@@ -71,10 +116,14 @@ const OnboardingPage: React.FC<OnboardingPageProps> = ({ onOnboardingComplete })
   
   return (
     <div 
-      className="bg-brand-bg min-h-screen max-w-md mx-auto flex flex-col relative overflow-hidden"
+      className="bg-brand-bg min-h-screen max-w-md mx-auto flex flex-col relative overflow-hidden select-none"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
+      onMouseDown={handleMouseDown}
+      onMouseMove={handleMouseMove}
+      onMouseUp={handleTouchEnd}
+      onMouseLeave={handleTouchEnd}
     >
         {slides.map((slide, index) => (
              <div
@@ -122,10 +171,14 @@ const OnboardingPage: React.FC<OnboardingPageProps> = ({ onOnboardingComplete })
         {/* Design System Spec Section 4.3: Pagination / Step Indicator */}
         <footer className="h-20 flex items-center justify-start gap-2 z-10 px-8 pb-4">
           {slides.map((_, index) => (
-            <div
+            <button
               key={index}
-              className={`transition-all duration-300 rounded-pill h-2 ${
-                currentStep === index ? 'w-6 bg-brand-dark' : 'w-2 bg-brand-neutral/30'
+              type="button"
+              onClick={() => setCurrentStep(index)}
+              aria-label={`Go to slide ${index + 1} of ${slides.length}`}
+              aria-current={currentStep === index ? 'step' : undefined}
+              className={`transition-all duration-300 rounded-pill h-2 cursor-pointer ${
+                currentStep === index ? 'w-6 bg-brand-dark' : 'w-2 bg-brand-neutral/30 hover:bg-brand-neutral/60'
               }`}
             />
           ))}
@@ -135,8 +188,28 @@ const OnboardingPage: React.FC<OnboardingPageProps> = ({ onOnboardingComplete })
        {currentStep === slides.length - 1 && (
             <button
             onClick={onOnboardingComplete}
-            className="absolute bottom-16 right-8 w-16 h-16 bg-brand-dark text-white rounded-full flex items-center justify-center z-20 shadow-lg"
+            className="absolute bottom-16 right-8 w-16 h-16 bg-brand-dark text-white rounded-full flex items-center justify-center z-20 shadow-lg cursor-pointer"
             aria-label="Get Started"
+            >
+                <ArrowRightIcon />
+            </button>
+        )}
+
+        {/* Desktops and mouse or trackpad users get Back and Next buttons; phones keep swiping. */}
+        {currentStep > 0 && (
+            <button
+            onClick={goBack}
+            className="hidden lg:flex [@media(hover:hover)_and_(pointer:fine)]:flex absolute bottom-[4.5rem] right-28 w-11 h-11 bg-white text-brand-dark border border-gray-200 rounded-full items-center justify-center z-20 shadow-md cursor-pointer hover:bg-gray-50"
+            aria-label="Previous slide"
+            >
+                <ArrowLeftIcon size={20} />
+            </button>
+        )}
+        {currentStep < slides.length - 1 && (
+            <button
+            onClick={goNext}
+            className="hidden lg:flex [@media(hover:hover)_and_(pointer:fine)]:flex absolute bottom-16 right-8 w-16 h-16 bg-brand-dark text-white rounded-full items-center justify-center z-20 shadow-lg cursor-pointer hover:bg-brand-dark/90"
+            aria-label="Next slide"
             >
                 <ArrowRightIcon />
             </button>
