@@ -4,9 +4,11 @@ import {
   registerUser,
   loginWithGoogleApi,
   linkStudentAccount,
+  logoutApi,
   normalizeAvatarUrl,
   AuthUser,
 } from '../services/authService';
+import { AUTH_EXPIRED_EVENT } from '../utils/authToken';
 
 export interface UserProfileState {
   id?: number;
@@ -24,7 +26,7 @@ interface AuthContextType {
   isLoading: boolean;
   login: (email: string, pass: string) => Promise<AuthUser>;
   register: (name: string, email: string, pass: string) => Promise<AuthUser>;
-  loginWithGoogle: (payload: { email: string; name: string; avatar_url?: string; google_id?: string }) => Promise<AuthUser>;
+  loginWithGoogle: (payload: { id_token?: string; email: string; name: string; avatar_url?: string; google_id?: string }) => Promise<AuthUser>;
   linkStudent: (matric: string, pass: string) => Promise<AuthUser>;
   updateUser: (updated: UserProfileState) => void;
   logout: () => void;
@@ -82,8 +84,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     };
 
+    // Rooted rejected the saved token (expired or signed out elsewhere): show the signed-out state.
+    const handleAuthExpired = () => setUser(null);
+
     window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
+    window.addEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
+    };
   }, []);
 
   const saveProfile = (profile: UserProfileState | null) => {
@@ -120,6 +129,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const loginWithGoogle = async (payload: {
+    id_token?: string;
     email: string;
     name: string;
     avatar_url?: string;
@@ -142,6 +152,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = () => {
+    void logoutApi();
     saveProfile(null);
   };
 

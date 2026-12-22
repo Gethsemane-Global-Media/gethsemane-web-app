@@ -1,4 +1,5 @@
 import { getApiBaseUrl } from '../utils/apiConfig';
+import { authorizedFetch } from '../utils/authToken';
 
 // Dynamic API Base configuration for Rooted Backend
 const API_BASE_URL = getApiBaseUrl();
@@ -159,7 +160,7 @@ export const fetchUserSermonProgress = async (userId?: number): Promise<Record<n
   if (!userId) return localMap;
 
   try {
-    const res = await fetch(`${API_BASE_URL}/users/${userId}/sermon-progress`);
+    const res = await authorizedFetch(`${API_BASE_URL}/users/${userId}/sermon-progress`);
     if (res.ok) {
       const items: Array<{ sermon_id: number; is_completed: boolean }> = await res.json();
       const updatedMap = { ...localMap };
@@ -191,9 +192,9 @@ export const toggleSermonCompleted = async (
   // 2. Async backend sync if user is authenticated
   if (userId) {
     try {
-      await fetch(`${API_BASE_URL}/sermons/${sermonId}/mark-listened`, {
+      await authorizedFetch(`${API_BASE_URL}/sermons/${sermonId}/mark-listened`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           user_id: userId,
           is_listened: newState,
@@ -223,9 +224,9 @@ export const recordSermonProgress = async (
   if (!data.user_id) return;
 
   try {
-    await fetch(`${API_BASE_URL}/sermons/${sermonId}/progress`, {
+    await authorizedFetch(`${API_BASE_URL}/sermons/${sermonId}/progress`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         user_id: data.user_id,
         played_seconds: data.current_time_seconds || 0,
@@ -249,7 +250,7 @@ export const syncSermonProgress = async (
     setLocalSermonProgress(sermonId, true);
   }
   try {
-    await fetch(`${API_BASE_URL}/sermons/${sermonId}/progress`, {
+    await authorizedFetch(`${API_BASE_URL}/sermons/${sermonId}/progress`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
