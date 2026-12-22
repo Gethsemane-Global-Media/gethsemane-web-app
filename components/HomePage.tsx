@@ -573,7 +573,7 @@ const HomePage: React.FC<HomePageProps> = ({
   );
 
   // Design System Spec Section 4.6: Card — Featured/Hero Progress Card
-  // Background: color-primary (#59813F), radius-card-lg (22px), badge: color-accent (#B6710D)
+  // Background: color-primary (#3F7800), radius-card-lg (22px), badge: color-accent (#B6710D)
   const todaysTaskSection = planDetails ? (
     <section className="mt-8">
       <div className="flex items-center justify-between mb-3">
