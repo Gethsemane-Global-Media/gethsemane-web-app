@@ -94,12 +94,12 @@ export const DiscipleshipPage: React.FC<Props> = ({ onNavigateBack }) => {
           <span className="text-xs font-semibold">Home</span>
         </button>
 
-        <h1 className="text-xs font-bold text-brand-dark">Gethsemane Discipleship</h1>
+        <h1 className="text-xs font-bold text-brand-dark lg:text-lg">Gethsemane Discipleship</h1>
 
         <div className="w-8" />
       </div>
 
-      <div className="mx-auto max-w-2xl px-4 pt-4 space-y-4">
+      <div className="mx-auto max-w-2xl px-4 pt-4 space-y-4 lg:max-w-none lg:px-0 lg:pt-6 lg:space-y-6">
         {/* Banner */}
         <div className="rounded-3xl bg-brand-dark p-6 text-white shadow-sm">
           <span className="inline-block rounded-full bg-brand-green/20 px-3 py-1 text-[11px] font-semibold text-brand-green">
@@ -112,7 +112,7 @@ export const DiscipleshipPage: React.FC<Props> = ({ onNavigateBack }) => {
         </div>
 
         {/* School Cards */}
-        <div className="space-y-4">
+        <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-5 lg:items-start">
           {schools.map((school) => (
             <div
               key={school.code}

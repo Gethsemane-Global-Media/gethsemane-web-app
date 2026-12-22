@@ -283,7 +283,7 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
           No sermons found matching your filter criteria.
         </div>
       ) : (
-        <div className="space-y-2.5 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-3">
+        <div className="space-y-2.5 lg:space-y-0 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-4">
           {filteredSermons.map((sermon) => {
             const hasPlayableVideo = Boolean(sermon.youtube_video_url && getYouTubeVideoId(sermon.youtube_video_url));
             const thumbnail = sermon.thumbnail_url || (sermon.youtube_video_url ? getYouTubeThumbnail(sermon.youtube_video_url) : null);

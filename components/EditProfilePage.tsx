@@ -147,7 +147,7 @@ const EditProfilePage: React.FC<EditProfilePageProps> = ({ onNavigateBack }) => 
   };
 
   return (
-    <div className="flex-grow p-6 flex flex-col min-h-screen bg-brand-bg">
+    <div className="flex-grow p-6 flex flex-col min-h-screen bg-brand-bg lg:max-w-3xl lg:w-full lg:mx-auto">
       <header className="flex items-center h-16 shrink-0">
         <button
           onClick={onNavigateBack}

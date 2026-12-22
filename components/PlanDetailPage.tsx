@@ -124,7 +124,7 @@ const PlanDetailPage: React.FC<PlanDetailPageProps> = ({ plan, onNavigateBack, o
       <>
         <PlanDetailHeader onNavigateBack={onNavigateBack} />
 
-        <main className="flex-grow flex flex-col px-6 pb-28 lg:pb-12">
+        <main className="flex-grow flex flex-col px-6 pb-28 lg:pb-12 lg:max-w-4xl lg:w-full lg:mx-auto">
           {isCommunity && (
             <div className="inline-flex items-center gap-1.5 self-start bg-brand-neutral/10 text-brand-neutral text-xs font-semibold px-3 py-1 rounded-full mb-4">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -212,7 +212,7 @@ const PlanDetailPage: React.FC<PlanDetailPageProps> = ({ plan, onNavigateBack, o
     <>
       <PlanDetailHeader onNavigateBack={onNavigateBack} />
 
-      <main className="flex-grow flex flex-col px-6 pb-28 lg:pb-12">
+      <main className="flex-grow flex flex-col px-6 pb-28 lg:pb-12 lg:max-w-4xl lg:w-full lg:mx-auto">
         <h1 className="text-3xl font-bold text-brand-dark leading-tight">{plan.title}</h1>
         <p className="text-brand-secondary mt-4 text-[15px] leading-relaxed">
           {plan.longDescription}

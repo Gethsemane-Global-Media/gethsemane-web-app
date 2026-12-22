@@ -111,7 +111,7 @@ const CreatePlanPage: React.FC<CreatePlanPageProps> = ({ onNavigateBack, onAddPl
   };
 
   return (
-    <div className="bg-brand-bg min-h-screen max-w-md mx-auto flex flex-col lg:max-w-2xl">
+    <div className="bg-brand-bg min-h-screen max-w-md mx-auto flex flex-col lg:max-w-4xl">
       <header className="shrink-0 px-6 pt-4 pb-2">
         <button
           onClick={onNavigateBack}

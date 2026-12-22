@@ -99,7 +99,7 @@ const PlanPage: React.FC<PlanPageProps> = ({
             {filteredPlans.length} plan{filteredPlans.length !== 1 ? 's' : ''} available
           </p>
 
-          <div className="lg:grid lg:grid-cols-2 lg:gap-4 lg:mt-2">
+          <div className="lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-5 lg:mt-2">
           {filteredPlans.map((plan, index) => (
             <PlanCard
               key={plan.id}
@@ -121,7 +121,7 @@ const PlanPage: React.FC<PlanPageProps> = ({
       {activeTab === 'my-plans' && (
         <div className="mt-6">
           {userPlans.length > 0 ? (
-            <div className="lg:grid lg:grid-cols-2 lg:gap-4">
+            <div className="lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-5">
             {userPlans.map((plan, index) => (
               <PlanCard
                 key={plan.id}

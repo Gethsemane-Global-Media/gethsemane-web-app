@@ -514,6 +514,8 @@ const MainApp: React.FC = () => {
                   onNavigateToAnnouncements={() => handleNavigation('announcements')}
                   onNavigateToDiscipleship={() => handleNavigation('discipleship')}
                   onNavigateToGiving={() => handleNavigation('giving')}
+                  onNavigateToBible={() => handleNavigation('bible')}
+                  onNavigateToSermons={() => handleNavigation('sermons')}
                 />;
       case 'bible':
         return <BiblePage 
@@ -605,6 +607,8 @@ const MainApp: React.FC = () => {
                   onNavigateToAnnouncements={() => handleNavigation('announcements')}
                   onNavigateToDiscipleship={() => handleNavigation('discipleship')}
                   onNavigateToGiving={() => handleNavigation('giving')}
+                  onNavigateToBible={() => handleNavigation('bible')}
+                  onNavigateToSermons={() => handleNavigation('sermons')}
                 />;
     }
   };
@@ -682,10 +686,12 @@ const MainApp: React.FC = () => {
   // page content gets a comfortable width. Phones keep the original layout.
   const desktopContentWidth =
     currentView === 'home'
-      ? 'lg:max-w-6xl'
-      : currentView === 'bible' || currentView === 'readingCompleted'
-        ? 'lg:max-w-3xl'
-        : 'lg:max-w-4xl';
+      ? 'lg:max-w-[1600px]'
+      : currentView === 'bible'
+        ? 'lg:max-w-5xl'
+        : currentView === 'readingCompleted'
+          ? 'lg:max-w-3xl'
+          : 'lg:max-w-[1400px]';
 
   return (
     <div className="bg-brand-bg min-h-screen max-w-md mx-auto flex flex-col lg:max-w-none lg:mx-0 lg:pl-64">
@@ -730,7 +736,7 @@ const MainApp: React.FC = () => {
         </button>
       </aside>
 
-      <div className={`flex flex-col flex-grow w-full lg:mx-auto lg:px-8 ${desktopContentWidth}`}>
+      <div className={`flex flex-col flex-grow w-full lg:mx-auto lg:px-10 2xl:px-14 ${desktopContentWidth}`}>
         {!isHeaderHidden && currentView === 'home' ? (
             <header className="flex items-center justify-between px-6 pt-5 pb-2 shrink-0">
               <div className="flex items-center gap-2">
