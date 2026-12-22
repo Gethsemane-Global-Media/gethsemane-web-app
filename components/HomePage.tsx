@@ -610,7 +610,7 @@ const HomePage: React.FC<HomePageProps> = ({
   ) : null;
 
   return (
-    <main className="flex-grow px-6 pt-2 overflow-y-auto lg:px-0 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:gap-x-10 lg:items-start">
+    <main className="flex-grow px-6 pt-2 overflow-y-auto lg:px-0 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,380px)] xl:gap-x-10 xl:items-start">
       {activePlan && planDetails && planDetails.todaysReading ? (
         <>
           <div className="min-w-0">
@@ -646,7 +646,7 @@ const HomePage: React.FC<HomePageProps> = ({
           {liveStreamSection}
           {announcementsSection}
           </div>
-          <div className="lg:pt-4">
+          <div className="xl:pt-4">
           {ministryHubSection}
           {officialChannelsSection}
           <div className="pb-24 lg:pb-12" />
@@ -666,7 +666,7 @@ const HomePage: React.FC<HomePageProps> = ({
            {liveStreamSection}
            {announcementsSection}
            </div>
-           <div className="lg:pt-4">
+           <div className="xl:pt-4">
            {ministryHubSection}
            {officialChannelsSection}
             

@@ -730,7 +730,7 @@ const MainApp: React.FC = () => {
         </button>
       </aside>
 
-      <div className={`flex flex-col flex-grow w-full lg:mx-auto lg:px-8 lg:pt-4 ${desktopContentWidth}`}>
+      <div className={`flex flex-col flex-grow w-full lg:mx-auto lg:px-8 ${desktopContentWidth}`}>
         {!isHeaderHidden && currentView === 'home' ? (
             <header className="flex items-center justify-between px-6 pt-5 pb-2 shrink-0">
               <div className="flex items-center gap-2">
