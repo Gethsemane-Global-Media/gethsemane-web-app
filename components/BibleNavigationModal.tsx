@@ -64,7 +64,7 @@ const BibleNavigationModal: React.FC<BibleNavigationModalProps> = ({ isOpen, onC
                 aria-hidden="true"
             ></div>
             <div
-                className="fixed inset-0 bg-brand-bg z-50 flex flex-col animate-slide-up"
+                className="fixed inset-0 bg-brand-bg z-50 flex flex-col animate-slide-up lg:inset-y-8 lg:right-auto lg:left-[calc(50%_+_8rem_-_320px)] lg:w-[640px] lg:rounded-card-lg lg:shadow-2xl lg:overflow-hidden"
                 role="dialog"
                 aria-modal="true"
             >

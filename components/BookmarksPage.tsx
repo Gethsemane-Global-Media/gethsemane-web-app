@@ -22,7 +22,7 @@ const BookmarksPage: React.FC<BookmarksPageProps> = ({ onNavigateBack, onNavigat
                 <ArrowLeftIcon />
             </button>
         </header>
-        <main className="flex-grow px-6 pb-24 overflow-y-auto">
+        <main className="flex-grow px-6 pb-24 overflow-y-auto lg:pb-12">
             <h1 className="text-4xl font-medium text-brand-primary">Bookmarks</h1>
             
             {bookmarks.length > 0 ? (

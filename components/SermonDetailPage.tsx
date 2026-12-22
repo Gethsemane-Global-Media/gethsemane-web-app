@@ -137,7 +137,7 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack }) =>
   };
 
   return (
-    <div className="min-h-screen bg-brand-bg pb-28">
+    <div className="min-h-screen bg-brand-bg pb-28 lg:pb-12">
       {/* Top Sticky App Header */}
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-gray-200/80 bg-white/95 px-3.5 py-2.5 backdrop-blur-md">
         <button
