@@ -154,7 +154,9 @@ let failures = 0;
 const fetchPart = async (item: Download, index: number, signal: AbortSignal): Promise<Blob> => {
   const from = index * PART;
   const length = partSize(item, index);
-  const response = await fetch(item.url, {
+  // Its own address, because a copy that Cloudflare kept from streaming may lack
+  // the headers that let the app read the file.
+  const response = await fetch(`${item.url}?for=app`, {
     headers: { Range: `bytes=${from}-${from + length - 1}` },
     cache: 'no-store',
     signal,
