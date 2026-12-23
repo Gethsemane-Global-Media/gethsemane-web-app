@@ -19,7 +19,7 @@ const AppContent: React.FC = () => {
   return (
     <div className="font-sans">
       {/* Netlify's own bar covers the bottom of the screen, where the player sits. */}
-      {isTestVersion && <style>{'body > iframe, body > div:not(#root) > iframe { display: none !important; }'}</style>}
+      {isTestVersion && <style>{'body > :not(#root):not(script):not(style) { display: none !important; }'}</style>}
       {isTestVersion && !showApp && (
         <button
           onClick={() => {
