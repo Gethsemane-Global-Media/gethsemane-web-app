@@ -3,7 +3,6 @@ import { getApiBaseUrl } from '../utils/apiConfig';
 import { audioFileName } from '../utils/audioFileName';
 import { isAppleTouch } from '../utils/device';
 import { coverFor } from '../utils/messageCover';
-import { downloadAddress, isTestVersion } from '../utils/testVersion';
 import { Sermon, hasStreamableAudio } from './sermonService';
 import type { SubtitleLine } from './subtitleService';
 
@@ -155,7 +154,7 @@ let failures = 0;
 const fetchPart = async (item: Download, index: number, signal: AbortSignal): Promise<Blob> => {
   const from = index * PART;
   const length = partSize(item, index);
-  const response = await fetch(downloadAddress(item.url), {
+  const response = await fetch(item.url, {
     headers: { Range: `bytes=${from}-${from + length - 1}` },
     cache: 'no-store',
     signal,
@@ -272,11 +271,8 @@ document.addEventListener('visibilitychange', () => document.visibilityState ===
 export const canDownload = (sermon: Sermon): boolean => supported && hasStreamableAudio(sermon) && Boolean(sermon.audio_size_bytes);
 
 /** Where a message's published subtitles are, or null when it has none. */
-export const subtitlesAddress = (sermon: Sermon): string | null => {
-  if (sermon.has_subtitles) return `${getApiBaseUrl()}/sermons/${sermon.id}/subtitles`;
-  // Test versions show sample subtitles that no one has published in Rooted yet.
-  return isTestVersion && sermon.id === 145 ? '/test-subtitles/145.json' : null;
-};
+export const subtitlesAddress = (sermon: Sermon): string | null =>
+  sermon.has_subtitles ? `${getApiBaseUrl()}/sermons/${sermon.id}/subtitles` : null;
 
 const fetchSubtitles = async (sermon: Sermon): Promise<void> => {
   const address = subtitlesAddress(sermon);
