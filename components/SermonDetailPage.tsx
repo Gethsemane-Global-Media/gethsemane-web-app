@@ -1,15 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
-import {
-  Sermon,
-  displayDuration,
-  hasStreamableAudio,
-  recordSermonProgress,
-  getLocalSermonProgressMap,
-  toggleSermonCompleted,
-} from '../services/sermonService';
+import React, { useEffect, useState } from 'react';
+import { Sermon, displayDuration, hasStreamableAudio } from '../services/sermonService';
+import { pause } from '../services/audioPlayer';
+import { playedLabel, setPlayed, useListeningRecord } from '../services/listeningStore';
 import { getYouTubeEmbedUrl, getYouTubeVideoId } from '../utils/mediaUtils';
 import { formatDisplayDate } from '../utils/dateUtils';
-import { useAuth } from '../context/AuthContext';
+import { MessageAudioCard } from './player/MessageAudioCard';
 
 interface Props {
   sermon: Sermon;
@@ -17,62 +12,22 @@ interface Props {
 }
 
 export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack }) => {
-  const { user } = useAuth();
   const hasPlayableVideo = Boolean(sermon.youtube_video_url && getYouTubeVideoId(sermon.youtube_video_url));
   const embedUrl = getYouTubeEmbedUrl(sermon.youtube_video_url);
   const canStream = hasStreamableAudio(sermon);
   // Audio we can play in the app comes first; otherwise open on the video when there is one.
   const [activeTab, setActiveTab] = useState<'video' | 'audio'>(canStream || !hasPlayableVideo ? 'audio' : 'video');
 
-  const [isCompleted, setIsCompleted] = useState<boolean>(() => {
-    const map = getLocalSermonProgressMap();
-    return Boolean(map[sermon.id]);
-  });
+  const record = useListeningRecord(sermon.id);
+  const isCompleted = record.played;
+  const label = playedLabel(record);
 
-  const [watchProgressSeconds, setWatchProgressSeconds] = useState(0);
-  const [audioProgress, setAudioProgress] = useState(0);
-  const [isAudioPlaying, setIsAudioPlaying] = useState(false);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-
-  const activeUserId = user?.id ?? user?.userId;
-
-  // Periodically sync progress telemetry to backend API
+  // The video starts by itself, so the audio makes way for it.
   useEffect(() => {
-    // Record initial view event
-    recordSermonProgress(sermon.id, {
-      user_id: activeUserId,
-      media_type: activeTab,
-      current_time_seconds: 0,
-      completed: isCompleted,
-    });
+    if (activeTab === 'video') pause();
+  }, [activeTab]);
 
-    const interval = setInterval(() => {
-      if (activeTab === 'audio' && audioRef.current && !audioRef.current.paused) {
-        const currentTime = Math.floor(audioRef.current.currentTime);
-        const duration = Math.floor(audioRef.current.duration || 1);
-        const percent = Math.floor((currentTime / duration) * 100);
-
-        recordSermonProgress(sermon.id, {
-          user_id: activeUserId,
-          media_type: 'audio',
-          current_time_seconds: currentTime,
-          duration_seconds: duration,
-          completed: percent >= 90 || isCompleted,
-        });
-
-        if (percent >= 90 && !isCompleted) {
-          setIsCompleted(true);
-        }
-      }
-    }, 15000); // sync every 15 seconds
-
-    return () => clearInterval(interval);
-  }, [sermon.id, activeTab, activeUserId, isCompleted]);
-
-  const handleToggleListened = async () => {
-    const newState = await toggleSermonCompleted(sermon.id, activeUserId);
-    setIsCompleted(newState);
-  };
+  const handleToggleListened = () => void setPlayed(sermon.id, !isCompleted);
 
   const renderMarkdownNotes = (notes?: string) => {
     if (!notes) {
@@ -160,7 +115,9 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack }) =>
 
         <button
           onClick={handleToggleListened}
-          className={`px-2.5 py-1 rounded-xl text-[10.5px] font-bold transition-all cursor-pointer flex items-center gap-1 ${
+          aria-pressed={isCompleted}
+          title={isCompleted ? 'Remove the played mark' : 'Mark as played'}
+          className={`shrink-0 whitespace-nowrap px-2.5 py-1 rounded-xl text-[10.5px] font-bold transition-all cursor-pointer flex items-center gap-1 ${
             isCompleted
               ? 'bg-emerald-600 text-white shadow-2xs'
               : 'bg-gray-100 text-brand-secondary hover:text-brand-dark'
@@ -171,10 +128,10 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack }) =>
               <svg className="w-3 h-3 fill-current" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
               </svg>
-              <span>Listened</span>
+              <span>Played</span>
             </>
           ) : (
-            <span>Mark Listened</span>
+            <span>Mark as played</span>
           )}
         </button>
       </div>
@@ -183,22 +140,21 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack }) =>
         {/* Compact Media Player Card */}
         <div className="overflow-hidden rounded-2xl bg-white border border-gray-200/90 shadow-2xs lg:row-span-2">
           {/* Compact Media Selector Tabs */}
+          {hasPlayableVideo && (
           <div className="flex border-b border-gray-100 p-1.5 gap-1.5 bg-gray-50/60">
-            {hasPlayableVideo && (
-              <button
-                onClick={() => setActiveTab('video')}
-                className={`flex-1 py-1.5 rounded-xl text-[11px] font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                  activeTab === 'video'
-                    ? 'bg-rose-600 text-white shadow-2xs'
-                    : 'bg-white text-brand-secondary hover:text-brand-dark border border-gray-200/60'
-                }`}
-              >
-                <svg className="w-3 h-3 fill-current" viewBox="0 0 24 24">
-                  <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
-                </svg>
-                <span>YouTube Video</span>
-              </button>
-            )}
+            <button
+              onClick={() => setActiveTab('video')}
+              className={`flex-1 py-1.5 rounded-xl text-[11px] font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                activeTab === 'video'
+                  ? 'bg-rose-600 text-white shadow-2xs'
+                  : 'bg-white text-brand-secondary hover:text-brand-dark border border-gray-200/60'
+              }`}
+            >
+              <svg className="w-3 h-3 fill-current" viewBox="0 0 24 24">
+                <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+              </svg>
+              <span>YouTube Video</span>
+            </button>
 
             {(sermon.has_audio || canStream || sermon.telegram_audio_url) && (
               <button
@@ -216,6 +172,7 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack }) =>
               </button>
             )}
           </div>
+          )}
 
           {/* Player Viewport */}
           <div className="bg-black/95">
@@ -229,6 +186,8 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack }) =>
                   allowFullScreen
                 />
               </div>
+            ) : canStream ? (
+              <MessageAudioCard sermon={sermon} />
             ) : (
               <div className="p-5 text-center space-y-3 bg-gradient-to-b from-neutral-900 to-neutral-950 text-white">
                 <div className="w-12 h-12 mx-auto rounded-full bg-brand-green/20 border border-brand-green/30 flex items-center justify-center text-brand-green">
@@ -242,41 +201,7 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack }) =>
                   <p className="text-[10.5px] text-neutral-400 mt-0.5">Duration: {displayDuration(sermon) || 'Full Ministration'}</p>
                 </div>
 
-                {canStream && (
-                  <div className="pt-1 space-y-2">
-                    <audio
-                      ref={audioRef}
-                      src={sermon.audio_url ?? undefined}
-                      controls
-                      preload="metadata"
-                      className="w-full"
-                      aria-label={`Play ${sermon.title}`}
-                      onPlay={() => setIsAudioPlaying(true)}
-                      onPause={() => setIsAudioPlaying(false)}
-                      onEnded={() => {
-                        setIsAudioPlaying(false);
-                        recordSermonProgress(sermon.id, {
-                          user_id: activeUserId,
-                          media_type: 'audio',
-                          current_time_seconds: Math.floor(audioRef.current?.duration || 0),
-                          duration_seconds: Math.floor(audioRef.current?.duration || 0),
-                          completed: true,
-                        });
-                        setIsCompleted(true);
-                      }}
-                    />
-                    {sermon.audio_download_url && (
-                      <a
-                        href={sermon.audio_download_url}
-                        className="inline-block text-[10.5px] font-semibold text-neutral-300 hover:text-white underline underline-offset-2"
-                      >
-                        Download audio
-                      </a>
-                    )}
-                  </div>
-                )}
-
-                {sermon.telegram_audio_url && !canStream && (
+                {sermon.telegram_audio_url && (
                   <div className="pt-1">
                     <a
                       href={sermon.telegram_audio_url}
@@ -310,16 +235,11 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack }) =>
               )}
             </div>
 
-            <button
-              onClick={handleToggleListened}
-              className={`px-2 py-0.5 rounded-md text-[10px] font-bold border transition-colors cursor-pointer ${
-                isCompleted
-                  ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                  : 'bg-gray-50 border-gray-200 text-gray-600 hover:text-brand-dark'
-              }`}
-            >
-              {isCompleted ? '✓ Completed' : 'Mark as Listened'}
-            </button>
+            {label && (
+              <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+                {label}
+              </span>
+            )}
           </div>
 
           <h1 className="text-base sm:text-lg font-black text-brand-dark leading-tight">

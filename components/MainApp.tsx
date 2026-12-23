@@ -36,6 +36,7 @@ import { DiscipleshipPage } from './DiscipleshipPage';
 import { GivingPage } from './GivingPage';
 import { Sermon } from '../services/sermonService';
 import { MessageIcon } from './icons/MessageIcon';
+import Player from './player/Player';
 import {
   useDailyReminder,
   isTodayScheduled,
@@ -793,7 +794,10 @@ const MainApp: React.FC = () => {
         )}
 
         {renderContent()}
+        <div className="h-[var(--player-space)] shrink-0" aria-hidden="true" />
       </div>
+
+      <Player />
 
       <footer className="fixed bottom-0 left-0 right-0 max-w-md mx-auto px-3 pb-3 z-30 lg:hidden">
           <div className="flex justify-around items-center h-20 px-2 bg-brand-bg/95 backdrop-blur-sm border border-gray-200/80 shadow-md rounded-card-lg">

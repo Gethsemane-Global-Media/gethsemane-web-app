@@ -1,101 +1,46 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useUserProfile } from '../hooks/useUserProfile';
-import { useAuth } from '../context/AuthContext';
-import { getApiBaseUrl } from '../utils/apiConfig';
-import { Sermon, fetchSermons, getLocalSermonProgressMap } from '../services/sermonService';
+import { playMessage } from '../services/audioPlayer';
+import { ListeningRecord, playCount, playedLabel, pullProgress, resumePoint, useListeningRecords } from '../services/listeningStore';
+import { Sermon, fetchSermons, hasStreamableAudio } from '../services/sermonService';
+import { clock } from '../utils/time';
 import { SermonPlayerModal } from './SermonPlayerModal';
-import { authorizedFetch } from '../utils/authToken';
 
-interface SermonProgressItem {
-  id: number;
-  user_id: number;
-  sermon_id: number;
-  played_seconds: number;
-  total_seconds: number;
-  is_completed: boolean;
-  last_played_at: string;
-  sermon: Sermon;
-}
+/** Seconds heard, counting every finished play and the one in progress. */
+const heardSeconds = (record: ListeningRecord): number =>
+  playCount(record) * record.duration + (record.counted ? 0 : Math.min(record.listened, record.duration));
 
 export const MessageTrackerPage: React.FC<{ onNavigateBack?: () => void }> = ({ onNavigateBack }) => {
   const [profile] = useUserProfile();
-  const { user } = useAuth();
-  const [progressItems, setProgressItems] = useState<SermonProgressItem[]>([]);
+  const records = useListeningRecords();
+  const [sermons, setSermons] = useState<Sermon[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeSermon, setActiveSermon] = useState<Sermon | null>(null);
 
-  const API_BASE_URL = getApiBaseUrl();
-
   useEffect(() => {
-    const fetchUserProgress = async () => {
-      const activeUserId = user?.id ?? user?.userId ?? profile?.userId ?? profile?.id;
-      const localMap = getLocalSermonProgressMap();
-
-      try {
-        // 1. Fetch available sermons to resolve titles & metadata for local IDs
-        const allSermonsRes = await fetchSermons({ per_page: 500 });
-        const sermonsList = allSermonsRes.data || [];
-        const sermonMap = new Map<number, Sermon>(sermonsList.map((s) => [s.id, s]));
-
-        let remoteItems: SermonProgressItem[] = [];
-        if (activeUserId) {
-          try {
-            const res = await authorizedFetch(`${API_BASE_URL}/users/${activeUserId}/sermon-progress`);
-            if (res.ok) {
-              remoteItems = await res.json();
-            }
-          } catch (e) {
-            console.warn('Remote sermon progress fetch failed, falling back to local map:', e);
-          }
-        }
-
-        // 2. Merge remote records + local storage records
-        const mergedMap = new Map<number, SermonProgressItem>();
-
-        remoteItems.forEach((item) => {
-          const matchedSermon = item.sermon || sermonMap.get(item.sermon_id);
-          if (matchedSermon) {
-            mergedMap.set(item.sermon_id, {
-              ...item,
-              sermon: matchedSermon,
-            });
-          }
-        });
-
-        Object.keys(localMap).forEach((idStr) => {
-          const sId = parseInt(idStr, 10);
-          if (localMap[sId] && !mergedMap.has(sId)) {
-            const matchedSermon = sermonMap.get(sId);
-            if (matchedSermon) {
-              mergedMap.set(sId, {
-                id: sId,
-                user_id: activeUserId || 0,
-                sermon_id: sId,
-                played_seconds: 3600,
-                total_seconds: 3600,
-                is_completed: true,
-                last_played_at: new Date().toISOString(),
-                sermon: matchedSermon,
-              });
-            }
-          }
-        });
-
-        setProgressItems(Array.from(mergedMap.values()));
-      } catch (err) {
-        console.warn('Could not load sermon progress items:', err);
-      } finally {
-        setLoading(false);
-      }
+    let current = true;
+    void Promise.all([fetchSermons({ per_page: 500 }), pullProgress()]).then(([library]) => {
+      if (!current) return;
+      setSermons(library.data || []);
+      setLoading(false);
+    });
+    return () => {
+      current = false;
     };
+  }, []);
 
-    fetchUserProgress();
-  }, [user?.id, user?.userId, profile?.userId, profile?.id]);
+  const progressItems = useMemo(
+    () =>
+      sermons
+        .filter((sermon) => records[sermon.id] && (records[sermon.id].played || resumePoint(records[sermon.id]) > 0))
+        .map((sermon) => ({ sermon, record: records[sermon.id] }))
+        .sort((a, b) => b.record.updatedAt - a.record.updatedAt),
+    [sermons, records]
+  );
 
-  const totalPlayedSeconds = progressItems.reduce((acc, curr) => acc + (curr.played_seconds || 0), 0);
-  const totalHours = (totalPlayedSeconds / 3600).toFixed(1);
-  const completedCount = progressItems.filter((i) => i.is_completed).length;
-  const inProgressCount = progressItems.filter((i) => !i.is_completed).length;
+  const totalHours = (progressItems.reduce((sum, { record }) => sum + heardSeconds(record), 0) / 3600).toFixed(1);
+  const completedCount = progressItems.filter(({ record }) => record.played).length;
+  const inProgressCount = progressItems.filter(({ record }) => !record.counted && resumePoint(record) > 0).length;
 
   return (
     <div className="flex-1 w-full max-w-full p-4 sm:p-6 pb-28 overflow-x-hidden lg:pb-12">
@@ -172,38 +117,41 @@ export const MessageTrackerPage: React.FC<{ onNavigateBack?: () => void }> = ({ 
           </div>
         ) : (
           <div className="space-y-3.5 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4">
-            {progressItems.map((item) => {
-              const minutes = Math.floor((item.played_seconds || 0) / 60);
+            {progressItems.map(({ sermon, record }) => {
+              const place = record.counted ? 0 : resumePoint(record);
+              const label = playedLabel(record);
+              const inApp = hasStreamableAudio(sermon);
               return (
                 <div
-                  key={item.id}
+                  key={sermon.id}
                   className="rounded-2xl bg-brand-bg/60 border border-gray-200/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5"
                 >
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="text-[10px] font-semibold text-brand-green bg-brand-green/10 px-2 py-0.5 rounded">
-                        {item.sermon?.service_type || 'Sermon'}
+                        {sermon.service_type || 'Sermon'}
                       </span>
-                      {item.is_completed && (
-                        <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded">
-                          Completed
+                      {label && (
+                        <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded">
+                          {label}
                         </span>
                       )}
                     </div>
-                    <h3 className="text-sm font-bold text-brand-dark mt-1.5 truncate">{item.sermon?.title || 'Unknown Title'}</h3>
+                    <h3 className="text-sm font-bold text-brand-dark mt-1.5 truncate">{sermon.title}</h3>
                     <p className="text-xs text-brand-secondary mt-0.5 truncate">
-                      Speaker: {item.sermon?.speaker || 'Apostle David Dauda'} • Listened {minutes} mins
+                      {sermon.speaker}
+                      {place > 0 && ` • Stopped at ${clock(place)} of ${clock(record.duration)}`}
                     </p>
                   </div>
 
                   <button
-                    onClick={() => setActiveSermon(item.sermon)}
-                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-dark hover:bg-neutral-800 text-white text-xs font-semibold shadow-sm transition-all shrink-0"
+                    onClick={() => (inApp ? void playMessage(sermon) : setActiveSermon(sermon))}
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-brand-dark hover:bg-neutral-800 text-white text-xs font-semibold shadow-sm transition-all shrink-0 cursor-pointer"
                   >
-                    <svg className="w-3.5 h-3.5 fill-white" viewBox="0 0 24 24">
+                    <svg className="w-3.5 h-3.5 fill-white" viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M8 5v14l11-7z" />
                     </svg>
-                    Resume Message
+                    {place > 0 ? 'Continue' : inApp ? 'Play again' : 'Open'}
                   </button>
                 </div>
               );

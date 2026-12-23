@@ -4,13 +4,16 @@ import {
   getSermonSeries,
   Sermon,
   SermonSeries,
-  getLocalSermonProgressMap,
-  fetchUserSermonProgress,
-  toggleSermonCompleted,
+  hasStreamableAudio,
 } from '../services/sermonService';
+import { playMessage, togglePlay, usePlayer } from '../services/audioPlayer';
+import { playedLabel, pullProgress, resumePoint, setPlayed, useListeningRecords } from '../services/listeningStore';
 import { getYouTubeThumbnail, getYouTubeVideoId } from '../utils/mediaUtils';
 import { formatDisplayDate } from '../utils/dateUtils';
 import { useAuth } from '../context/AuthContext';
+import { ContinueListening } from './player/ContinueListening';
+import { Cover } from './player/Cover';
+import { PauseGlyph, PlayGlyph } from './player/icons';
 
 interface Props {
   onNavigateToTracker?: () => void;
@@ -42,9 +45,8 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
     }
   });
 
-  const [progressMap, setProgressMap] = useState<Record<number, boolean>>(() =>
-    getLocalSermonProgressMap()
-  );
+  const records = useListeningRecords();
+  const playingId = usePlayer((p) => (p.status === 'playing' || p.status === 'loading' ? p.sermon?.id : undefined));
 
   const [loading, setLoading] = useState(sermons.length === 0);
   const [searchQuery, setSearchQuery] = useState('');
@@ -56,16 +58,15 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [sermonRes, seriesRes, userProgress] = await Promise.all([
+        void pullProgress();
+        const [sermonRes, seriesRes] = await Promise.all([
           getSermons({ per_page: 500 }),
           getSermonSeries(),
-          fetchUserSermonProgress(activeUserId),
         ]);
 
         const incomingSermons = sermonRes.data || [];
         setSermons(incomingSermons);
         setSeriesList(seriesRes || []);
-        setProgressMap(userProgress);
 
         // Persist to local SWR cache
         try {
@@ -86,11 +87,7 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
 
   const handleToggleListened = async (sermonId: number, e: React.MouseEvent) => {
     e.stopPropagation();
-    const newState = await toggleSermonCompleted(sermonId, activeUserId);
-    setProgressMap((prev) => ({
-      ...prev,
-      [sermonId]: newState,
-    }));
+    await setPlayed(sermonId, !records[sermonId]?.played);
   };
 
   // Unified series options from backend + current loaded sermons
@@ -125,7 +122,7 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
         (sermon.series?.id && sermon.series.id.toString() === selectedSeries) ||
         (sermon.series?.title && sermon.series.title.toLowerCase() === selectedSeries.toLowerCase());
 
-      const isCompleted = Boolean(progressMap[sermon.id]);
+      const isCompleted = Boolean(records[sermon.id]?.played);
 
       let matchesMedia = true;
       if (mediaFilter === 'video') {
@@ -140,11 +137,11 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
 
       return matchesSearch && matchesSeries && matchesMedia;
     });
-  }, [sermons, searchQuery, selectedSeries, mediaFilter, progressMap]);
+  }, [sermons, searchQuery, selectedSeries, mediaFilter, records]);
 
   const completedCount = useMemo(() => {
-    return Object.values(progressMap).filter(Boolean).length;
-  }, [progressMap]);
+    return sermons.filter((sermon) => records[sermon.id]?.played).length;
+  }, [sermons, records]);
 
   return (
     <div className="min-h-screen px-3.5 sm:px-5 pt-3 pb-32 space-y-3 max-w-full overflow-hidden lg:pb-12">
@@ -157,7 +154,7 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
             </span>
             {completedCount > 0 && (
               <span className="inline-block rounded-full bg-emerald-500/20 text-emerald-300 px-2 py-0.5 text-[10px] font-bold">
-                ✓ {completedCount} Listened
+                ✓ {completedCount} played
               </span>
             )}
           </div>
@@ -179,6 +176,8 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
           </button>
         )}
       </div>
+
+      <ContinueListening sermons={sermons} />
 
       {/* Compact Search and Filter Bar */}
       <div className="rounded-2xl bg-white p-3 border border-gray-200/90 shadow-2xs space-y-2.5">
@@ -221,7 +220,7 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
                 : 'bg-gray-100 text-brand-secondary hover:text-brand-dark'
             }`}
           >
-            Unheard
+            Not played
           </button>
           <button
             onClick={() => setMediaFilter('listened')}
@@ -231,7 +230,7 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
                 : 'bg-gray-100 text-brand-secondary hover:text-brand-dark'
             }`}
           >
-            ✓ Listened ({completedCount})
+            ✓ Played ({completedCount})
           </button>
           <button
             onClick={() => setMediaFilter('video')}
@@ -287,7 +286,11 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
           {filteredSermons.map((sermon) => {
             const hasPlayableVideo = Boolean(sermon.youtube_video_url && getYouTubeVideoId(sermon.youtube_video_url));
             const thumbnail = sermon.thumbnail_url || (sermon.youtube_video_url ? getYouTubeThumbnail(sermon.youtube_video_url) : null);
-            const isCompleted = Boolean(progressMap[sermon.id]);
+            const record = records[sermon.id];
+            const isCompleted = Boolean(record?.played);
+            const place = record ? resumePoint(record) : 0;
+            const inApp = hasStreamableAudio(sermon);
+            const isPlaying = playingId === sermon.id;
 
             return (
               <div
@@ -302,7 +305,9 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
                 <div className="flex items-center gap-3">
                   {/* Compact 16:9 Thumbnail */}
                   <div className="relative w-20 h-14 sm:w-24 sm:h-16 rounded-xl overflow-hidden bg-neutral-900 shrink-0 shadow-2xs flex items-center justify-center border border-gray-200/60">
-                    {thumbnail ? (
+                    {inApp ? (
+                      <Cover sermon={sermon} className="h-full w-full" />
+                    ) : thumbnail ? (
                       <img
                         src={thumbnail}
                         alt={sermon.title}
@@ -316,7 +321,23 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
                         </svg>
                       </div>
                     )}
-                    {hasPlayableVideo && (
+                    {inApp && (
+                      <button
+                        type="button"
+                        aria-label={`${isPlaying ? 'Pause' : place ? 'Continue' : 'Play'} ${sermon.title}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (isPlaying) togglePlay();
+                          else void playMessage(sermon);
+                        }}
+                        className="absolute inset-0 flex items-center justify-center bg-black/20 cursor-pointer"
+                      >
+                        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-brand-primary shadow-md">
+                          {isPlaying ? <PauseGlyph className="h-5 w-5" /> : <PlayGlyph className="h-5 w-5" />}
+                        </span>
+                      </button>
+                    )}
+                    {!inApp && hasPlayableVideo && (
                       <div className="absolute inset-0 bg-black/25 flex items-center justify-center">
                         <div className="w-5 h-5 rounded-full bg-rose-600/90 flex items-center justify-center text-white shadow-2xs">
                           <svg className="w-2.5 h-2.5 fill-current ml-0.5" viewBox="0 0 24 24">
@@ -343,7 +364,7 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
                           <svg className="w-2.5 h-2.5 text-emerald-700" fill="currentColor" viewBox="0 0 20 20">
                             <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                           </svg>
-                          Listened
+                          {playedLabel(record!)}
                         </span>
                       )}
                     </div>
@@ -357,6 +378,12 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
                     </p>
                   </div>
                 </div>
+
+                {place > 0 && record && (
+                  <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-gray-100" role="img" aria-label={`${Math.round((place / record.duration) * 100)}% played`}>
+                    <div className="h-full rounded-full bg-brand-primary" style={{ width: `${(place / record.duration) * 100}%` }} />
+                  </div>
+                )}
 
                 <div className="pt-2 mt-2 border-t border-gray-100/90 flex items-center justify-between text-[10px] text-gray-400">
                   <span>{formatDisplayDate(sermon.date_preached) || `${sermon.month || ''} ${sermon.year || ''}`}</span>
@@ -382,7 +409,7 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
                           : 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'
                       }`}
                     >
-                      {isCompleted ? 'Unmark' : 'Mark as Listened'}
+                      {isCompleted ? 'Unmark' : 'Mark as played'}
                     </button>
                   </div>
                 </div>
