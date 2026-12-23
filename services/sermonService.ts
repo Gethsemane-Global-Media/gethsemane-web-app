@@ -35,6 +35,18 @@ export interface Sermon {
   };
 }
 
+/** Length to show: the R2 file's own length when there is one, otherwise Rooted's duration text. */
+export const displayDuration = (sermon: Sermon): string | undefined => {
+  const secs = sermon.audio_duration_seconds;
+  if (hasStreamableAudio(sermon) && typeof secs === 'number' && secs > 0) {
+    const h = Math.floor(secs / 3600);
+    const m = Math.floor((secs % 3600) / 60);
+    const s = secs % 60;
+    return [h, m, s].map((n) => String(n).padStart(2, '0')).join(':');
+  }
+  return sermon.duration;
+};
+
 /** True when the message has audio we can play inside the app (R2), not just a Telegram link. */
 export const hasStreamableAudio = (sermon: Sermon): boolean =>
   typeof sermon.audio_url === 'string' && sermon.audio_url.startsWith('https://');

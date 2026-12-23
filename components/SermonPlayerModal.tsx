@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sermon, hasStreamableAudio } from '../services/sermonService';
+import { Sermon, displayDuration, hasStreamableAudio } from '../services/sermonService';
 import { getYouTubeEmbedUrl, getYouTubeVideoId } from '../utils/mediaUtils';
 
 interface Props {
@@ -87,7 +87,7 @@ export const SermonPlayerModal: React.FC<Props> = ({ sermon, onClose }) => {
 
               <div>
                 <p className="text-sm font-semibold text-brand-dark">High Quality Ministry Audio Ministration</p>
-                <p className="text-xs text-brand-secondary mt-0.5">Duration: {sermon.duration || 'Full Service'}</p>
+                <p className="text-xs text-brand-secondary mt-0.5">Duration: {displayDuration(sermon) || 'Full Service'}</p>
               </div>
 
               {canStream && (
