@@ -1,0 +1,55 @@
+import React, { useEffect } from 'react';
+import {
+  BACK_SECONDS,
+  FORWARD_SECONDS,
+  adoptNewerPlace,
+  closePlayer,
+  getPlayer,
+  restoreLast,
+  skip,
+  togglePlay,
+} from '../../services/audioPlayer';
+import { pullProgress } from '../../services/listeningStore';
+import { FullPlayer } from './FullPlayer';
+import { MiniPlayer } from './MiniPlayer';
+
+/** The player for the signed-in part of the app. Sits outside the pages, so it stays while they change. */
+const Player: React.FC = () => {
+  useEffect(() => {
+    restoreLast();
+    void pullProgress().then(adoptNewerPlace);
+    const onFocus = () => {
+      if (document.visibilityState === 'visible' && getPlayer().status !== 'playing') void pullProgress().then(adoptNewerPlace);
+    };
+    document.addEventListener('visibilitychange', onFocus);
+    return () => {
+      document.removeEventListener('visibilitychange', onFocus);
+      closePlayer(false);
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const { sermon, expanded, status } = getPlayer();
+      if (!sermon || (!expanded && status !== 'playing') || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement;
+      if (target.closest('input, textarea, select, [contenteditable="true"], [role="menu"]')) return;
+      if (event.key === ' ' && !target.closest('button, a')) togglePlay();
+      else if (event.key === 'ArrowLeft') skip(-BACK_SECONDS);
+      else if (event.key === 'ArrowRight') skip(FORWARD_SECONDS);
+      else return;
+      event.preventDefault();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  return (
+    <>
+      <MiniPlayer />
+      <FullPlayer />
+    </>
+  );
+};
+
+export default Player;

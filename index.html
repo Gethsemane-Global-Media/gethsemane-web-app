@@ -45,6 +45,10 @@
               'brand-inactive': '#5A4D52',
               'brand-nav-active-bg': '#EAF3E4',
             },
+            // A phone on its side: wide enough for two columns, too short for a big cover.
+            screens: {
+              short: { raw: '(min-width: 640px) and (max-height: 520px)' },
+            },
             fontFamily: {
               sans: ['Poppins', 'Inter', 'sans-serif'],
             },
@@ -91,6 +95,77 @@
       }
       .scrollbar-hide::-webkit-scrollbar {
         display: none;
+      }
+
+      /* Audio player. --player-space is the room pages leave for it. */
+      :root { --player-space: 0px; }
+      .has-player { --player-space: 76px; }
+      @media (min-width: 1024px) { .has-player { --player-space: 128px; } }
+      .player-range {
+        -webkit-appearance: none;
+        appearance: none;
+        height: 28px;
+        background: transparent;
+        cursor: pointer;
+        touch-action: none;
+      }
+      .player-range:disabled { cursor: default; }
+      .player-range::-webkit-slider-runnable-track {
+        height: 5px;
+        border-radius: 999px;
+        background: var(--range-track);
+      }
+      .player-range::-moz-range-track {
+        height: 5px;
+        border-radius: 999px;
+        background: var(--range-track);
+      }
+      .player-range::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 16px;
+        height: 16px;
+        margin-top: -5.5px;
+        border-radius: 999px;
+        background: var(--range-fill);
+        box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+      }
+      .player-range::-moz-range-thumb {
+        width: 16px;
+        height: 16px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--range-fill);
+      }
+      .player-range:focus-visible { outline: 2px solid var(--range-fill); outline-offset: 2px; border-radius: 8px; }
+      .player-switch {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 44px;
+        height: 26px;
+        flex: none;
+        border-radius: 999px;
+        background: rgb(255 255 255 / 0.25);
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+      .player-switch::before {
+        content: '';
+        display: block;
+        width: 20px;
+        height: 20px;
+        margin: 3px;
+        border-radius: 999px;
+        background: #fff;
+        transition: transform 0.2s;
+      }
+      .player-switch:checked { background: #6fa53f; }
+      .player-switch:checked::before { transform: translateX(18px); }
+      .player-switch:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+      @media (prefers-reduced-motion: no-preference) {
+        .player-sheet { animation: player-sheet 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+        @keyframes player-sheet {
+          from { transform: translateY(6%); opacity: 0; }
+        }
       }
     </style>
 </head>
