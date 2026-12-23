@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sermon } from '../services/sermonService';
+import { Sermon, hasStreamableAudio } from '../services/sermonService';
 import { getYouTubeEmbedUrl, getYouTubeVideoId } from '../utils/mediaUtils';
 
 interface Props {
@@ -10,7 +10,8 @@ interface Props {
 export const SermonPlayerModal: React.FC<Props> = ({ sermon, onClose }) => {
   const hasPlayableVideo = Boolean(sermon.youtube_video_url && getYouTubeVideoId(sermon.youtube_video_url));
   const embedUrl = getYouTubeEmbedUrl(sermon.youtube_video_url);
-  const [activeTab, setActiveTab] = useState<'audio' | 'video'>(hasPlayableVideo ? 'video' : 'audio');
+  const canStream = hasStreamableAudio(sermon);
+  const [activeTab, setActiveTab] = useState<'audio' | 'video'>(canStream || !hasPlayableVideo ? 'audio' : 'video');
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
@@ -50,7 +51,7 @@ export const SermonPlayerModal: React.FC<Props> = ({ sermon, onClose }) => {
               YouTube Video
             </button>
           )}
-          {sermon.has_audio && (
+          {(sermon.has_audio || canStream || sermon.telegram_audio_url) && (
             <button
               onClick={() => setActiveTab('audio')}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
@@ -89,7 +90,17 @@ export const SermonPlayerModal: React.FC<Props> = ({ sermon, onClose }) => {
                 <p className="text-xs text-brand-secondary mt-0.5">Duration: {sermon.duration || 'Full Service'}</p>
               </div>
 
-              {sermon.telegram_audio_url && (
+              {canStream && (
+                <audio
+                  src={sermon.audio_url ?? undefined}
+                  controls
+                  preload="metadata"
+                  className="w-full"
+                  aria-label={`Play ${sermon.title}`}
+                />
+              )}
+
+              {sermon.telegram_audio_url && !canStream && (
                 <a
                   href={sermon.telegram_audio_url}
                   target="_blank"

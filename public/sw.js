@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'behold-pwa-v4';
+const CACHE_VERSION = 'behold-pwa-v5';
 const STATIC_ASSETS = [
   '/',
   '/manifest.json',
@@ -86,6 +86,11 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
+
+  // Leave other sites (Rooted API, R2 audio, YouTube) and media range requests to the
+  // browser, so long audio streams and can seek instead of being cached whole.
+  if (url.origin !== self.location.origin) return;
+  if (event.request.headers.has('range')) return;
 
   // Network-only for API requests
   if (url.pathname.startsWith('/api/')) {

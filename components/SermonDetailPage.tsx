@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Sermon,
+  hasStreamableAudio,
   recordSermonProgress,
   getLocalSermonProgressMap,
   toggleSermonCompleted,
@@ -18,7 +19,9 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack }) =>
   const { user } = useAuth();
   const hasPlayableVideo = Boolean(sermon.youtube_video_url && getYouTubeVideoId(sermon.youtube_video_url));
   const embedUrl = getYouTubeEmbedUrl(sermon.youtube_video_url);
-  const [activeTab, setActiveTab] = useState<'video' | 'audio'>(hasPlayableVideo ? 'video' : 'audio');
+  const canStream = hasStreamableAudio(sermon);
+  // Audio we can play in the app comes first; otherwise open on the video when there is one.
+  const [activeTab, setActiveTab] = useState<'video' | 'audio'>(canStream || !hasPlayableVideo ? 'audio' : 'video');
 
   const [isCompleted, setIsCompleted] = useState<boolean>(() => {
     const map = getLocalSermonProgressMap();
@@ -196,7 +199,7 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack }) =>
               </button>
             )}
 
-            {sermon.has_audio && (
+            {(sermon.has_audio || canStream || sermon.telegram_audio_url) && (
               <button
                 onClick={() => setActiveTab('audio')}
                 className={`flex-1 py-1.5 rounded-xl text-[11px] font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
@@ -238,7 +241,41 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack }) =>
                   <p className="text-[10.5px] text-neutral-400 mt-0.5">Duration: {sermon.duration || 'Full Ministration'}</p>
                 </div>
 
-                {sermon.telegram_audio_url && (
+                {canStream && (
+                  <div className="pt-1 space-y-2">
+                    <audio
+                      ref={audioRef}
+                      src={sermon.audio_url ?? undefined}
+                      controls
+                      preload="metadata"
+                      className="w-full"
+                      aria-label={`Play ${sermon.title}`}
+                      onPlay={() => setIsAudioPlaying(true)}
+                      onPause={() => setIsAudioPlaying(false)}
+                      onEnded={() => {
+                        setIsAudioPlaying(false);
+                        recordSermonProgress(sermon.id, {
+                          user_id: activeUserId,
+                          media_type: 'audio',
+                          current_time_seconds: Math.floor(audioRef.current?.duration || 0),
+                          duration_seconds: Math.floor(audioRef.current?.duration || 0),
+                          completed: true,
+                        });
+                        setIsCompleted(true);
+                      }}
+                    />
+                    {sermon.audio_download_url && (
+                      <a
+                        href={sermon.audio_download_url}
+                        className="inline-block text-[10.5px] font-semibold text-neutral-300 hover:text-white underline underline-offset-2"
+                      >
+                        Download audio
+                      </a>
+                    )}
+                  </div>
+                )}
+
+                {sermon.telegram_audio_url && !canStream && (
                   <div className="pt-1">
                     <a
                       href={sermon.telegram_audio_url}
