@@ -381,6 +381,7 @@ const MainApp: React.FC = () => {
     const targetHash = hashFromView(targetView);
     if (window.location.hash !== targetHash) {
       window.history.pushState(null, '', targetHash);
+      window.dispatchEvent(new Event('gethsemane:navigated'));
     }
   };
 

@@ -31,6 +31,8 @@ export interface ListeningRecord {
   pendingPlays: PendingPlay[];
   /** When the position last changed (ms). */
   updatedAt: number;
+  /** This place hasn't reached Rooted yet, for example because it was heard offline. */
+  placePending?: boolean;
   /** The listener's own mark hasn't reached Rooted yet. */
   markPending?: boolean;
 }
@@ -187,7 +189,7 @@ export const savePlace = (
   sermonId: number,
   place: { position: number; duration: number; listened: number; counted: boolean }
 ): void => {
-  patch(sermonId, { ...place, updatedAt: Date.now() });
+  patch(sermonId, { ...place, updatedAt: Date.now(), placePending: true });
 };
 
 const post = (path: string, body: object, keepalive = false): Promise<Response> =>
@@ -204,7 +206,7 @@ export const syncPlace = async (sermonId: number, leaving = false): Promise<void
   const record = getRecord(sermonId);
   if (!id || !record.duration) return;
   try {
-    await post(
+    const response = await post(
       `/sermons/${sermonId}/progress`,
       {
         user_id: id,
@@ -216,8 +218,18 @@ export const syncPlace = async (sermonId: number, leaving = false): Promise<void
       },
       leaving
     );
+    if (response.ok && currentOwner() === String(id) && getRecord(sermonId).updatedAt === record.updatedAt) {
+      patch(sermonId, { placePending: false });
+    }
   } catch {
-    // Offline: the place is on this device and goes out with the next save.
+    // Offline: the place is on this device and goes out once there is a connection.
+  }
+};
+
+/** Sends the places that were heard without a connection. */
+export const flushPlaces = async (): Promise<void> => {
+  for (const [sermonId, record] of Object.entries(getRecords())) {
+    if (record.placePending) await syncPlace(Number(sermonId));
   }
 };
 
@@ -311,6 +323,7 @@ export const pullProgress = async (): Promise<ServerProgressItem[]> => {
               listened: item.listened_seconds ?? item.played_seconds ?? 0,
               counted: false,
               updatedAt: at,
+              placePending: false,
             }
           : {};
       next[item.sermon_id] = {
@@ -324,6 +337,7 @@ export const pullProgress = async (): Promise<ServerProgressItem[]> => {
     write();
     emit();
     void flushPlays();
+    void flushPlaces();
     Object.entries(next).forEach(([sermonId, record]) => record.markPending && void sendMark(Number(sermonId)));
     return items;
   } catch {
@@ -337,4 +351,7 @@ window.addEventListener('storage', (event) => {
     emit();
   }
 });
-window.addEventListener('online', () => void flushPlays());
+window.addEventListener('online', () => {
+  void flushPlays();
+  void flushPlaces();
+});

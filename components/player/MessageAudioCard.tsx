@@ -5,6 +5,7 @@ import { Sermon, displayDuration } from '../../services/sermonService';
 import { useSubtitles } from '../../services/subtitleService';
 import { clock, roughly } from '../../utils/time';
 import { Cover } from './Cover';
+import { DownloadRow } from './Download';
 import { PauseGlyph, PlayGlyph, Spinner, SubtitlesGlyph } from './icons';
 
 /** The audio on a message's own page: its cover, where the listener is, and one button to play. */
@@ -71,11 +72,7 @@ export const MessageAudioCard: React.FC<{ sermon: Sermon }> = ({ sermon }) => {
             )}
           </div>
           {status === 'error' && <p className="mt-3 text-sm">Couldn’t reach the audio. Check your connection and try again.</p>}
-          {sermon.audio_download_url && (
-            <a href={sermon.audio_download_url} className="mt-4 inline-block text-[13px] font-medium text-white/75 underline underline-offset-4 hover:text-white">
-              Download audio
-            </a>
-          )}
+          <DownloadRow sermon={sermon} />
         </div>
       </div>
     </div>

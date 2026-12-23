@@ -4,6 +4,7 @@ import {
   FORWARD_SECONDS,
   SPEEDS,
   neighbour,
+  nextUp,
   playNeighbour,
   setSleep,
   setSpeed,
@@ -11,7 +12,6 @@ import {
   togglePlay,
   usePlayer,
 } from '../../services/audioPlayer';
-import { hasStreamableAudio } from '../../services/sermonService';
 import { Menu } from './Menu';
 import { MoonGlyph, NextGlyph, PauseGlyph, PlayGlyph, PreviousGlyph, SkipGlyph, Spinner } from './icons';
 
@@ -42,14 +42,13 @@ export const PlayButton: React.FC<{ className: string; glyph?: string }> = ({ cl
 /** Previous, back, play, ahead, next. */
 export const Transport: React.FC<{ size: 'large' | 'compact' }> = ({ size }) => {
   const next = usePlayer((p) => neighbour(1, p));
-  const previous = usePlayer((p) => neighbour(-1, p));
   const inSeries = usePlayer((p) => p.series.length > 1);
   const large = size === 'large';
   const side = `flex items-center justify-center rounded-full transition-colors disabled:opacity-30 ${focusRing} ${
     large ? 'h-14 w-14 hover:bg-white/10' : 'h-11 w-11 hover:bg-brand-nav-active-bg'
   }`;
-  const nextPlays = Boolean(next && hasStreamableAudio(next));
-  const previousPlays = Boolean(previous && hasStreamableAudio(previous));
+  const nextPlays = usePlayer((p) => Boolean(nextUp(1, p)));
+  const previousPlays = usePlayer((p) => Boolean(nextUp(-1, p)));
 
   return (
     <div className={`flex items-center justify-center ${large ? 'gap-1 sm:gap-3' : 'gap-0.5'}`}>
@@ -82,7 +81,7 @@ export const Transport: React.FC<{ size: 'large' | 'compact' }> = ({ size }) => 
           disabled={!nextPlays}
           onClick={() => playNeighbour(1)}
           aria-label="Next in the series"
-          title={next && !nextPlays ? 'The next message is only on Telegram for now' : 'Next in the series'}
+          title={next && !nextPlays ? 'The next part can’t play here yet' : 'Next in the series'}
         >
           <NextGlyph className={large ? 'h-7 w-7' : 'h-5 w-5'} />
         </button>

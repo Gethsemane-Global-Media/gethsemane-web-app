@@ -32,8 +32,8 @@ export const PauseGlyph: React.FC<IconProps> = ({ className = 'w-6 h-6' }) => (
 
 export const NextGlyph: React.FC<IconProps> = ({ className = 'w-6 h-6' }) => (
   <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M5 5.6v12.8c0 .8.9 1.3 1.6.8l9.4-6.4c.6-.4.6-1.2 0-1.6L6.600 4.800C5.900 4.300 5 4.800 5 5.600z" />
-    <rect x="17" y="4.500" width="2.600" height="15" rx="1.100" />
+    <path d="M5 5.6v12.8c0 .8.9 1.3 1.6.8l9.4-6.4c.6-.4.6-1.2 0-1.6L6.6 4.8C5.9 4.3 5 4.8 5 5.6z" />
+    <rect x="17" y="4.5" width="2.6" height="15" rx="1.1" />
   </svg>
 );
 
@@ -51,15 +51,15 @@ export const SkipGlyph: React.FC<IconProps & { seconds: number; back?: boolean }
     <g
       fill="none"
       stroke="currentColor"
-      strokeWidth="2.200"
+      strokeWidth="2.2"
       strokeLinecap="round"
       strokeLinejoin="round"
       transform={back ? 'translate(32 0) scale(-1 1)' : undefined}
     >
-      <path d="M16 5.500a11.500 11.500 0 1 0 11.500 11.500" />
-      <path d="M15 1.800l4.200 3.700L15 9.200" />
+      <path d="M16 5.5a11.5 11.5 0 1 0 11.5 11.5" />
+      <path d="M15 1.8l4.2 3.7L15 9.2" />
     </g>
-    <text x="16" y="20.800" textAnchor="middle" fontSize="10" fontWeight="700" fill="currentColor">
+    <text x="16" y="20.8" textAnchor="middle" fontSize="10" fontWeight="700" fill="currentColor">
       {seconds}
     </text>
   </svg>
@@ -79,7 +79,7 @@ export const CloseGlyph: React.FC<IconProps> = (props) => (
 
 export const MoonGlyph: React.FC<IconProps> = (props) => (
   <Stroke {...props}>
-    <path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z" />
+    <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />
   </Stroke>
 );
 
@@ -98,8 +98,8 @@ export const ListGlyph: React.FC<IconProps> = (props) => (
 
 export const VolumeGlyph: React.FC<IconProps & { muted?: boolean }> = ({ muted, ...props }) => (
   <Stroke {...props}>
-    <path d="M4 9.500v5h3.500L12 19V5L7.500 9.500H4z" />
-    {muted ? <path d="M16 9.500l5 5M21 9.500l-5 5" /> : <path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" />}
+    <path d="M4 9.5v5h3.5L12 19V5L7.5 9.5H4z" />
+    {muted ? <path d="M16 9.5l5 5M21 9.5l-5 5" /> : <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />}
   </Stroke>
 );
 
@@ -111,7 +111,7 @@ export const ExpandGlyph: React.FC<IconProps> = (props) => (
 
 export const CheckGlyph: React.FC<IconProps> = (props) => (
   <Stroke {...props}>
-    <path d="M5 12.500l4.500 4.500L19 7.500" />
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
   </Stroke>
 );
 
@@ -120,4 +120,56 @@ export const Spinner: React.FC<IconProps> = ({ className = 'w-6 h-6' }) => (
     className={`${className} inline-block rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin`}
     aria-hidden="true"
   />
+);
+
+export const DownloadGlyph: React.FC<IconProps> = (props) => (
+  <Stroke {...props}>
+    <path d="M12 4v11M7.5 11l4.5 4.5L16.5 11M5 19.5h14" />
+  </Stroke>
+);
+
+/** Kept on this device. */
+export const OnDeviceGlyph: React.FC<IconProps> = ({ className = 'w-6 h-6' }) => (
+  <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="12" r="9.5" fill="currentColor" />
+    <path d="M12 7v8M8.5 11.8L12 15.3l3.5-3.5" fill="none" stroke="var(--glyph-hole, #fff)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+/** A ring that fills as a file comes in, around a square that stops it. */
+export const ProgressGlyph: React.FC<IconProps & { part: number; moving?: boolean }> = ({ className = 'w-6 h-6', part, moving = true }) => (
+  <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2.2" />
+    <circle
+      cx="12"
+      cy="12"
+      r="9.5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      pathLength={100}
+      strokeDasharray={`${Math.max(3, part * 100)} 100`}
+      transform="rotate(-90 12 12)"
+    />
+    {moving ? <rect x="9" y="9" width="6" height="6" rx="1.3" fill="currentColor" /> : <path d="M12 8v6.5M9.2 12l2.8 2.8L14.8 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />}
+  </svg>
+);
+
+export const FileGlyph: React.FC<IconProps> = (props) => (
+  <Stroke {...props}>
+    <path d="M7 3.5h6.5L18.5 8.5v12H5.5v-15a2 2 0 0 1 1.5-2zM13 3.5V9h5.5" />
+  </Stroke>
+);
+
+export const BinGlyph: React.FC<IconProps> = (props) => (
+  <Stroke {...props}>
+    <path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7" />
+  </Stroke>
+);
+
+export const ChevronRightGlyph: React.FC<IconProps> = (props) => (
+  <Stroke {...props}>
+    <path d="M9 6l6 6-6 6" />
+  </Stroke>
 );

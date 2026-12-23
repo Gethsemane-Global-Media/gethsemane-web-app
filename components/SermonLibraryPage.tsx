@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import {
   getSermons,
   getSermonSeries,
+  LIBRARY_CACHE_KEY,
+  SERIES_CACHE_KEY,
   Sermon,
   SermonSeries,
   hasStreamableAudio,
@@ -13,18 +15,83 @@ import { formatDisplayDate } from '../utils/dateUtils';
 import { useAuth } from '../context/AuthContext';
 import { ContinueListening } from './player/ContinueListening';
 import { Cover } from './player/Cover';
+import { DownloadIcon } from './player/Download';
+import { DownloadsTab } from './player/DownloadsTab';
+import { SeriesTab } from './player/SeriesTab';
 import { PauseGlyph, PlayGlyph } from './player/icons';
+import { anyDownloaded, downloadsReady, refreshDownloaded, useDownloads } from '../services/downloads';
+import { useOnline } from '../utils/device';
 
 interface Props {
   onNavigateToTracker?: () => void;
   onSelectSermon: (sermon: Sermon) => void;
 }
 
-const SWR_SERMONS_CACHE_KEY = 'rooted_sermons_library_cache';
-const SWR_SERIES_CACHE_KEY = 'rooted_sermon_series_cache';
+const SWR_SERMONS_CACHE_KEY = LIBRARY_CACHE_KEY;
+const SWR_SERIES_CACHE_KEY = SERIES_CACHE_KEY;
+
+type Tab = 'messages' | 'series' | 'downloads';
+interface Place {
+  tab: Tab;
+  seriesId: number | null;
+}
+
+/** Which part of this page is open lives in the address, so the browser's Back button works. */
+const placeFromAddress = (): Place => {
+  const query = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
+  const tab = query.get('tab');
+  return {
+    tab: tab === 'series' || tab === 'downloads' ? tab : 'messages',
+    seriesId: tab === 'series' ? Number(query.get('id')) || null : null,
+  };
+};
+const addressOf = ({ tab, seriesId }: Place): string =>
+  tab === 'messages' ? '#/sermons' : `#/sermons?tab=${tab}${seriesId ? `&id=${seriesId}` : ''}`;
+
+/** Where to return to after looking at one message. */
+let cameFrom: Place | null = null;
 
 export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSelectSermon }) => {
   const { user } = useAuth();
+  const online = useOnline();
+  const downloads = useDownloads();
+  const downloadCount = Object.keys(downloads).length;
+
+  const [place, setPlace] = useState<Place>(() => {
+    const back = cameFrom;
+    cameFrom = null;
+    if (!back || window.location.hash.includes('?')) return placeFromAddress();
+    window.history.replaceState(null, '', addressOf(back));
+    return back;
+  });
+
+  useEffect(() => {
+    const read = () => window.location.hash.startsWith('#/sermons') && setPlace(placeFromAddress());
+    window.addEventListener('popstate', read);
+    window.addEventListener('gethsemane:navigated', read);
+    // Without internet, the messages on this device are what people come for.
+    if (!navigator.onLine && !window.location.hash.includes('?')) {
+      void downloadsReady.then(() => {
+        if (anyDownloaded()) goTo({ tab: 'downloads', seriesId: null }, true);
+      });
+    }
+    return () => {
+      window.removeEventListener('popstate', read);
+      window.removeEventListener('gethsemane:navigated', read);
+    };
+  }, []);
+
+  const goTo = (next: Place, replace = false) => {
+    window.history[replace ? 'replaceState' : 'pushState'](null, '', addressOf(next));
+    setPlace(next);
+    window.scrollTo(0, 0);
+  };
+
+  const openMessage = (sermon: Sermon) => {
+    cameFrom = place;
+    onSelectSermon(sermon);
+    window.scrollTo(0, 0);
+  };
 
   // Stale-While-Revalidate: Instant hydrate from localStorage
   const [sermons, setSermons] = useState<Sermon[]>(() => {
@@ -66,6 +133,7 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
 
         const incomingSermons = sermonRes.data || [];
         setSermons(incomingSermons);
+        if (navigator.onLine) void refreshDownloaded(incomingSermons);
         setSeriesList(seriesRes || []);
 
         // Persist to local SWR cache
@@ -177,6 +245,57 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
         )}
       </div>
 
+      {!online && (
+        <p role="status" className="rounded-2xl bg-[#FBF3E6] px-4 py-3 text-sm text-[#6B4410]">
+          You’re offline. {downloadCount ? 'Your downloads still play.' : 'Messages play again once you have internet.'}
+        </p>
+      )}
+
+      {/* Messages, series and downloads */}
+      <div role="tablist" aria-label="Library" className="flex gap-1 rounded-2xl bg-[#EAF3E4] p-1">
+        {(
+          [
+            ['messages', 'Messages'],
+            ['series', 'Series'],
+            ['downloads', 'Downloads'],
+          ] as [Tab, string][]
+        ).map(([tab, name]) => (
+          <button
+            key={tab}
+            type="button"
+            role="tab"
+            aria-selected={place.tab === tab}
+            onClick={() => goTo({ tab, seriesId: null })}
+            className={`min-h-[44px] flex-1 rounded-xl px-2 text-sm font-semibold transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary ${
+              place.tab === tab ? 'bg-white text-brand-primary shadow-2xs' : 'text-brand-dark hover:bg-white/50'
+            }`}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+
+      {place.tab === 'series' && (
+        <>
+          {place.seriesId !== null && (
+            <button
+              type="button"
+              onClick={() => goTo({ tab: 'series', seriesId: null })}
+              className="-my-1 inline-flex min-h-[44px] items-center gap-1 rounded-full px-2 text-sm font-semibold text-brand-dark hover:bg-gray-100 cursor-pointer"
+            >
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M15 19l-7-7 7-7" />
+              </svg>
+              All series
+            </button>
+          )}
+          <SeriesTab sermons={sermons} openId={place.seriesId} onOpenSeries={(seriesId) => goTo({ tab: 'series', seriesId })} onOpenMessage={openMessage} />
+        </>
+      )}
+      {place.tab === 'downloads' && <DownloadsTab onOpen={openMessage} />}
+
+      {place.tab === 'messages' && (
+      <>
       <ContinueListening sermons={sermons} />
 
       {/* Compact Search and Filter Bar */}
@@ -288,14 +407,14 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
             const thumbnail = sermon.thumbnail_url || (sermon.youtube_video_url ? getYouTubeThumbnail(sermon.youtube_video_url) : null);
             const record = records[sermon.id];
             const isCompleted = Boolean(record?.played);
-            const place = record ? resumePoint(record) : 0;
+            const stoppedAt = record ? resumePoint(record) : 0;
             const inApp = hasStreamableAudio(sermon);
             const isPlaying = playingId === sermon.id;
 
             return (
               <div
                 key={sermon.id}
-                onClick={() => onSelectSermon(sermon)}
+                onClick={() => openMessage(sermon)}
                 className={`group relative flex flex-col justify-between rounded-2xl bg-white p-3 border transition-all cursor-pointer overflow-hidden ${
                   isCompleted
                     ? 'border-emerald-200/90 bg-emerald-50/20 shadow-2xs hover:border-emerald-400'
@@ -324,7 +443,7 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
                     {inApp && (
                       <button
                         type="button"
-                        aria-label={`${isPlaying ? 'Pause' : place ? 'Continue' : 'Play'} ${sermon.title}`}
+                        aria-label={`${isPlaying ? 'Pause' : stoppedAt ? 'Continue' : 'Play'} ${sermon.title}`}
                         onClick={(e) => {
                           e.stopPropagation();
                           if (isPlaying) togglePlay();
@@ -379,9 +498,9 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
                   </div>
                 </div>
 
-                {place > 0 && record && (
-                  <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-gray-100" role="img" aria-label={`${Math.round((place / record.duration) * 100)}% played`}>
-                    <div className="h-full rounded-full bg-brand-primary" style={{ width: `${(place / record.duration) * 100}%` }} />
+                {stoppedAt > 0 && record && (
+                  <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-gray-100" role="img" aria-label={`${Math.round((stoppedAt / record.duration) * 100)}% played`}>
+                    <div className="h-full rounded-full bg-brand-primary" style={{ width: `${(stoppedAt / record.duration) * 100}%` }} />
                   </div>
                 )}
 
@@ -411,12 +530,15 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
                     >
                       {isCompleted ? 'Unmark' : 'Mark as played'}
                     </button>
+                    <DownloadIcon sermon={sermon} className="-my-3 -ml-1 -mr-2.5 text-brand-primary hover:bg-brand-nav-active-bg" />
                   </div>
                 </div>
               </div>
             );
           })}
         </div>
+      )}
+      </>
       )}
     </div>
   );
