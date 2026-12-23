@@ -131,7 +131,7 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
       if (mediaFilter === 'video') {
         matchesMedia = sermon.has_video || Boolean(sermon.youtube_video_url);
       } else if (mediaFilter === 'audio') {
-        matchesMedia = sermon.has_audio || Boolean(sermon.telegram_audio_url);
+        matchesMedia = sermon.has_audio || Boolean(sermon.audio_url) || Boolean(sermon.telegram_audio_url);
       } else if (mediaFilter === 'listened') {
         matchesMedia = isCompleted;
       } else if (mediaFilter === 'unread') {

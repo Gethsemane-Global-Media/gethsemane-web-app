@@ -17,6 +17,12 @@ export interface Sermon {
   duration?: string;
   telegram_audio_url?: string;
   youtube_video_url?: string;
+  /** Streamable audio on R2 (audio.gethsemaneglobal.org); null when the message has no R2 audio yet. */
+  audio_url?: string | null;
+  audio_download_url?: string | null;
+  audio_duration_seconds?: number | null;
+  subtitle?: string | null;
+  sub_part?: string | null;
   thumbnail_url?: string;
   sermon_notes?: string;
   has_video: boolean;
@@ -25,8 +31,13 @@ export interface Sermon {
     id: number;
     title: string;
     description?: string;
+    code?: string | null;
   };
 }
+
+/** True when the message has audio we can play inside the app (R2), not just a Telegram link. */
+export const hasStreamableAudio = (sermon: Sermon): boolean =>
+  typeof sermon.audio_url === 'string' && sermon.audio_url.startsWith('https://');
 
 export interface SermonSeries {
   id: number;
