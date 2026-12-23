@@ -3,6 +3,10 @@ import { getApiBaseUrl } from '../utils/apiConfig';
 // Dynamic API Base configuration for Rooted Backend
 const API_BASE_URL = getApiBaseUrl();
 
+/** The last library this device loaded, shown while Rooted can't be reached. */
+export const LIBRARY_CACHE_KEY = 'rooted_sermons_library_cache';
+export const SERIES_CACHE_KEY = 'rooted_sermon_series_cache';
+
 export interface Sermon {
   id: number;
   title: string;
@@ -20,6 +24,10 @@ export interface Sermon {
   audio_url?: string | null;
   audio_download_url?: string | null;
   audio_duration_seconds?: number | null;
+  audio_size_bytes?: number | null;
+  audio_mime_type?: string | null;
+  /** The file's short name, when Rooted has its own for it. */
+  file_name?: string | null;
   /** True once a person has checked and published the message's subtitles. */
   has_subtitles?: boolean;
   subtitle?: string | null;
@@ -89,55 +97,15 @@ export const fetchSermons = async (params: {
     }
     return await response.json();
   } catch (error) {
-    console.warn('Backend API offline or unreachable, returning fallback mock/cached sermons:', error);
-    return {
-      data: [
-        {
-          id: 1,
-          title: 'Ministering Unto The Lord',
-          service_type: 'Graduation Service',
-          speaker: 'Apostle David Dauda',
-          duration: '01:17:19',
-          telegram_audio_url: 'https://t.me/GKNI_Official/92',
-          has_audio: true,
-          has_video: false,
-          date_preached: '2023-11-11',
-          month: 'November',
-          year: 2023,
-        },
-        {
-          id: 7,
-          title: 'How Shall This Be',
-          service_type: 'Monthly Contact',
-          speaker: 'Apostle David Dauda',
-          duration: '02:06:00',
-          telegram_audio_url: 'https://t.me/GKNI_Official/198',
-          youtube_video_url: 'https://youtu.be/CqOZ2Wy7iG4',
-          has_audio: true,
-          has_video: true,
-          date_preached: '2024-02-29',
-          month: 'February',
-          year: 2024,
-        },
-        {
-          id: 8,
-          title: 'The House of Prayer',
-          service_type: 'Monthly Contact',
-          speaker: 'Apostle David Dauda',
-          duration: '02:57:09',
-          telegram_audio_url: 'https://t.me/GKNI_Official/203',
-          youtube_video_url: 'https://youtu.be/2Xyk-G2CQYc',
-          has_audio: true,
-          has_video: true,
-          date_preached: '2024-03-28',
-          month: 'March',
-          year: 2024,
-        },
-      ],
-      current_page: 1,
-      last_page: 1,
-      total: 3,
-    };
+    console.warn('Rooted is unreachable, using the library saved on this device:', error);
+    let data: Sermon[] = [];
+    try {
+      data = JSON.parse(localStorage.getItem(LIBRARY_CACHE_KEY) || '[]');
+    } catch {
+      // Nothing saved yet.
+    }
+    if (params.series_id) data = data.filter((sermon) => sermon.series?.id === params.series_id);
+    return { data, current_page: 1, last_page: 1, total: data.length };
   }
 };
 
@@ -147,12 +115,12 @@ export const fetchSermonSeries = async (): Promise<SermonSeries[]> => {
     if (!response.ok) throw new Error('Failed to fetch series');
     return await response.json();
   } catch (error) {
-    console.warn('Using fallback series list:', error);
-    return [
-      { id: 1, title: 'Dominion Over Territories and Unrighteousness' },
-      { id: 2, title: 'I Will Build My Church' },
-      { id: 3, title: 'The Faith Of The Fathers' },
-    ];
+    console.warn('Rooted is unreachable, using the series saved on this device:', error);
+    try {
+      return JSON.parse(localStorage.getItem(SERIES_CACHE_KEY) || '[]');
+    } catch {
+      return [];
+    }
   }
 };
 

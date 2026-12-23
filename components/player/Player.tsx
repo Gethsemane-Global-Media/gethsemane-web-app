@@ -16,8 +16,9 @@ import { MiniPlayer } from './MiniPlayer';
 /** The player for the signed-in part of the app. Sits outside the pages, so it stays while they change. */
 const Player: React.FC = () => {
   useEffect(() => {
-    restoreLast();
-    void pullProgress().then(adoptNewerPlace);
+    void restoreLast()
+      .then(pullProgress)
+      .then(adoptNewerPlace);
     const onFocus = () => {
       if (document.visibilityState === 'visible' && getPlayer().status !== 'playing') void pullProgress().then(adoptNewerPlace);
     };

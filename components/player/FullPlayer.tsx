@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   closePlayer,
+  dismissPassed,
   playMessage,
   setAutoNext,
   setExpanded,
@@ -10,12 +11,15 @@ import {
 } from '../../services/audioPlayer';
 import { playedLabel, resumePoint, useListeningRecords } from '../../services/listeningStore';
 import { Sermon, hasStreamableAudio } from '../../services/sermonService';
+import { useDownloads } from '../../services/downloads';
+import { whyPassed, withGaps } from '../../services/series';
 import { useSubtitles } from '../../services/subtitleService';
 import { formatDisplayDate } from '../../utils/dateUtils';
 import { partTitle } from '../../utils/messageCover';
 import { clock } from '../../utils/time';
 import { SleepMenu, SpeedMenu, Transport } from './Controls';
 import { Cover } from './Cover';
+import { DownloadMenu } from './Download';
 import { SeekBar } from './SeekBar';
 import { SubtitlesPanel } from './Subtitles';
 import { CheckGlyph, ChevronDownGlyph, CloseGlyph, ListGlyph, SubtitlesGlyph } from './icons';
@@ -25,7 +29,8 @@ const tool =
 
 const SeriesList: React.FC<{ current: Sermon; series: Sermon[] }> = ({ current, series }) => {
   const records = useListeningRecords();
-  const autoNext = usePlayer((p) => p.autoNext);
+  const autoNext = usePlayer((p) => p.autoNext || Boolean(p.seriesPlay));
+  const downloads = useDownloads();
   return (
     <div className="flex h-full min-h-0 flex-col">
       <label className="flex min-h-[48px] cursor-pointer items-center justify-between gap-4 px-2 text-sm text-white/85">
@@ -39,7 +44,16 @@ const SeriesList: React.FC<{ current: Sermon; series: Sermon[] }> = ({ current, 
         />
       </label>
       <ol className="scrollbar-hide min-h-0 flex-1 space-y-1 overflow-y-auto pb-6">
-        {series.map((message) => {
+        {withGaps(series).map((part) => {
+          const message = part.sermon;
+          if (!message) {
+            return (
+              <li key={part.key} className="flex min-h-[44px] items-center gap-3 px-2 text-sm text-white/65">
+                <span className="w-12 shrink-0 text-center">{part.label}</span>
+                Not in the library
+              </li>
+            );
+          }
           const isCurrent = message.id === current.id;
           const inApp = hasStreamableAudio(message);
           const record = records[message.id];
@@ -47,6 +61,7 @@ const SeriesList: React.FC<{ current: Sermon; series: Sermon[] }> = ({ current, 
           const place = record ? resumePoint(record) : 0;
           const detail = [
             isCurrent ? 'Playing now' : !inApp ? 'Opens in Telegram' : place ? `Stopped at ${clock(place)}` : clock(message.audio_duration_seconds || 0),
+            downloads[message.id]?.status === 'done' && 'Downloaded',
             label,
           ].filter(Boolean);
           const inside = (
@@ -92,6 +107,7 @@ export const FullPlayer: React.FC = () => {
   const status = usePlayer((p) => p.status);
   const resumedFrom = usePlayer((p) => p.resumedFrom);
   const subtitlesOn = usePlayer((p) => p.subtitlesOn);
+  const passed = usePlayer((p) => p.passed);
   const lines = useSubtitles(sermon);
   const records = useListeningRecords();
   const [showSeries, setShowSeries] = useState(false);
@@ -194,9 +210,17 @@ export const FullPlayer: React.FC = () => {
             <SeekBar tone="dark" />
           </div>
 
-          <div role="status" className="flex min-h-[32px] items-center justify-center pb-1 text-center text-sm">
+          <div role="status" className="flex min-h-[32px] items-center justify-center py-1 text-center text-sm">
             {status === 'error' ? (
               <span>Couldn’t reach the audio. Check your connection, then press play.</span>
+            ) : passed ? (
+              <span className="text-white/90">
+                {passed.atEnd ? 'That’s the last part you can play here. ' : ''}
+                {whyPassed(passed.parts)}.{' '}
+                <button type="button" onClick={dismissPassed} className="min-h-[28px] font-semibold text-[#CBE8B3] underline underline-offset-4">
+                  OK
+                </button>
+              </span>
             ) : resumedFrom ? (
               <span className="text-white/85">
                 Continuing from {clock(resumedFrom)}.{' '}
@@ -227,6 +251,7 @@ export const FullPlayer: React.FC = () => {
                 <SubtitlesGlyph />
               </button>
             )}
+            <DownloadMenu sermon={sermon} className={tool} align="center" />
             {hasSeries && (
               <button
                 type="button"

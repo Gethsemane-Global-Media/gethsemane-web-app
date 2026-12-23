@@ -8,6 +8,7 @@ import {
   skip,
   usePlayer,
 } from '../../services/audioPlayer';
+import { listParts } from '../../services/series';
 import { lineAt, useSubtitles } from '../../services/subtitleService';
 import { partTitle } from '../../utils/messageCover';
 import { roughly } from '../../utils/time';
@@ -29,7 +30,9 @@ const Status: React.FC = () => {
   const status = usePlayer((p) => p.status);
   const speaker = usePlayer((p) => p.sermon?.speaker);
   const minutesLeft = usePlayer((p) => (p.duration ? Math.max(1, Math.round((p.duration - p.position) / 60)) : 0));
+  const passed = usePlayer((p) => p.passed);
   if (status === 'error') return <>Couldn’t reach the audio. Tap play to try again.</>;
+  if (passed) return <>{passed.atEnd ? 'Last part you can play here' : `Went past ${listParts(passed.parts)}`}</>;
   if (status === 'loading') return <>Loading</>;
   return <>{minutesLeft ? `${roughly(minutesLeft * 60)} left` : speaker}</>;
 };

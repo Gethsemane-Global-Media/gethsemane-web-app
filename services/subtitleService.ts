@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getApiBaseUrl } from '../utils/apiConfig';
+import { keepSubtitles, localSubtitles, subtitlesAddress } from './downloads';
 import type { Sermon } from './sermonService';
 
 export interface SubtitleLine {
@@ -11,10 +11,20 @@ export interface SubtitleLine {
 const cache = new Map<number, Promise<SubtitleLine[]>>();
 
 const fetchLines = async (sermon: Sermon): Promise<SubtitleLine[]> => {
-  if (!sermon.has_subtitles) return [];
-  const response = await fetch(`${getApiBaseUrl()}/sermons/${sermon.id}/subtitles`);
-  if (!response.ok) return [];
-  return (await response.json()).segments ?? [];
+  const address = subtitlesAddress(sermon);
+  if (!address) return [];
+  try {
+    const response = await fetch(address);
+    if (!response.ok) return [];
+    const lines: SubtitleLine[] = (await response.json()).segments ?? [];
+    keepSubtitles(sermon.id, lines);
+    return lines;
+  } catch (error) {
+    // Offline: a downloaded message has its subtitles with it.
+    const kept = localSubtitles(sermon.id);
+    if (kept) return kept;
+    throw error;
+  }
 };
 
 const load = (sermon: Sermon): Promise<SubtitleLine[]> => {

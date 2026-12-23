@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
-import { Sermon, fetchSermons, hasStreamableAudio } from './sermonService';
+import { Sermon, LIBRARY_CACHE_KEY, fetchSermons, hasStreamableAudio } from './sermonService';
+import { downloadsReady, localAudio, onDownloadRemoved } from './downloads';
+import { SeriesPart, canPlayNow, inOrder, withGaps } from './series';
 import {
   countPlay,
   currentOwner,
@@ -27,7 +29,7 @@ const HEARD_AT_LEAST = 0.5;
 
 const LAST_KEY = 'gethsemane_player_last:';
 const SETTINGS_KEY = 'gethsemane_player_settings';
-const LIBRARY_KEY = 'rooted_sermons_library_cache';
+const SERIES_KEY = 'gethsemane_player_series:';
 
 export type SleepTimer = { kind: 'time'; endsAt: number } | { kind: 'end' } | null;
 export type PlayerStatus = 'loading' | 'playing' | 'paused' | 'error';
@@ -47,6 +49,10 @@ export interface PlayerState {
   /** Set for a few seconds after a message continues from where it stopped. */
   resumedFrom: number | null;
   series: Sermon[];
+  /** Playing a series from part to part. `fromStart` begins every part at 0:00. */
+  seriesPlay: { fromStart: boolean } | null;
+  /** Parts the player went past because they can't be played here. Shown until someone has seen it. */
+  passed: { parts: SeriesPart[]; atEnd: boolean } | null;
 }
 
 interface Settings {
@@ -75,6 +81,8 @@ let state: PlayerState = {
   expanded: false,
   resumedFrom: null,
   series: [],
+  seriesPlay: null,
+  passed: null,
   ...loadSettings(),
 };
 
@@ -198,6 +206,12 @@ const element = (): HTMLAudioElement => {
   audio.addEventListener('error', () => {
     if (!state.sermon || !audio?.getAttribute('src')) return;
     startAt = state.position;
+    // The copy on this device can't be read: stream it instead.
+    if (audio.src.startsWith('blob:') && navigator.onLine) {
+      audio.src = state.sermon.audio_url!;
+      if (wantsToPlay) void start();
+      return;
+    }
     set({ status: 'error' });
   });
 
@@ -232,32 +246,20 @@ function handleEnded(): void {
     set({ sleep: null });
     return;
   }
-  const next = neighbour(1);
-  if (autoNext && next && hasStreamableAudio(next)) void playMessage(next);
+  if (state.seriesPlay) goOn();
+  else if (autoNext && nextUp(1)) void playMessage(nextUp(1)!);
 }
 
 /* ---------- Series ---------- */
 
-const partNumber = (sermon: Sermon): number => {
-  const match = sermon.series_part?.match(/\d+/);
-  return match ? Number(match[0]) : Number.MAX_SAFE_INTEGER;
-};
-
 const seriesOf = (sermon: Sermon, library: Sermon[]): Sermon[] =>
-  sermon.series
-    ? library
-        .filter((other) => other.series?.id === sermon.series!.id)
-        .sort(
-          (a, b) =>
-            partNumber(a) - partNumber(b) || (a.date_preached ?? '').localeCompare(b.date_preached ?? '') || a.id - b.id
-        )
-    : [];
+  sermon.series ? inOrder(library.filter((other) => other.series?.id === sermon.series!.id)) : [];
 
 const findSeries = async (sermon: Sermon): Promise<void> => {
   if (!sermon.series) return;
   let library: Sermon[] = [];
   try {
-    library = JSON.parse(localStorage.getItem(LIBRARY_KEY) || '[]');
+    library = JSON.parse(localStorage.getItem(LIBRARY_CACHE_KEY) || '[]');
   } catch {
     // ignore
   }
@@ -276,11 +278,81 @@ export const neighbour = (step: 1 | -1, player: PlayerState = state): Sermon | n
   return index === -1 ? null : player.series[index + step] ?? null;
 };
 
+/** The nearest part that can play in that direction, and the parts on the way that can't. */
+const nearest = (step: 1 | -1, player: PlayerState): { sermon: Sermon | null; passed: SeriesPart[] } => {
+  const parts = withGaps(player.series);
+  const passed: SeriesPart[] = [];
+  const at = parts.findIndex((part) => part.sermon?.id === player.sermon?.id);
+  for (let i = at + step; at !== -1 && i >= 0 && i < parts.length; i += step) {
+    const { sermon } = parts[i];
+    if (sermon && canPlayNow(sermon)) return { sermon, passed: step === 1 ? passed : passed.reverse() };
+    passed.push(parts[i]);
+  }
+  return { sermon: null, passed };
+};
+
+/**
+ * What the previous and next buttons lead to. While a series plays that is the
+ * nearest part that can play; for a message on its own it is only the part right beside it.
+ */
+export const nextUp = (step: 1 | -1, player: PlayerState = state): Sermon | null => {
+  if (player.seriesPlay) return nearest(step, player).sermon;
+  const other = neighbour(step, player);
+  return other && canPlayNow(other) ? other : null;
+};
+
+const goTo = (step: 1 | -1): void => {
+  const { sermon, passed } = nearest(step, state);
+  if (!sermon) return;
+  void playMessage(sermon, state.seriesPlay?.fromStart ? 0 : undefined);
+  if (passed.length) set({ passed: { parts: passed, atEnd: false } });
+};
+
+/** A part has ended while a series plays: on to the next one, saying which parts it goes past. */
+function goOn(): void {
+  const { sermon, passed } = nearest(1, state);
+  if (sermon) {
+    goTo(1);
+    return;
+  }
+  keepSeriesPlay(null);
+  set({ seriesPlay: null, passed: passed.length ? { parts: passed, atEnd: true } : null });
+}
+
+const keepSeriesPlay = (play: PlayerState['seriesPlay']): void => {
+  const key = SERIES_KEY + currentOwner();
+  try {
+    if (play && state.sermon?.series) localStorage.setItem(key, JSON.stringify({ ...play, id: state.sermon.series.id }));
+    else localStorage.removeItem(key);
+  } catch {
+    // ignore
+  }
+};
+
+/** Plays a series part by part, starting with `first`. */
+export const playSeries = (sermons: Sermon[], first: Sermon, options: { fromStart: boolean }): void => {
+  if (!canPlayNow(first)) return;
+  const parts = withGaps(sermons);
+  const before = options.fromStart ? parts.slice(0, parts.findIndex((part) => part.sermon?.id === first.id)) : [];
+  void playMessage(first, options.fromStart ? 0 : undefined);
+  const seriesPlay = { fromStart: options.fromStart };
+  set({ series: sermons, seriesPlay, passed: before.length ? { parts: before, atEnd: false } : null });
+  keepSeriesPlay(seriesPlay);
+  updateMediaKeys();
+};
+
+export const dismissPassed = (): void => set({ passed: null });
+
 /* ---------- Controls ---------- */
+
+/** The copy on this device when there is one, otherwise the stream. */
+const sourceOf = (sermon: Sermon): string => localAudio(sermon.id) ?? sermon.audio_url!;
 
 const load = (sermon: Sermon, from?: number): void => {
   const player = element();
   if (state.sermon) save(true);
+  // Choosing another part of the same series carries on from there; anything else ends the series.
+  const sameSeries = Boolean(sermon.series && state.sermon?.series?.id === sermon.series.id);
 
   const record = getRecord(sermon.id);
   const resume = from ?? resumePoint(record);
@@ -295,10 +367,13 @@ const load = (sermon: Sermon, from?: number): void => {
     position: resume,
     duration: sermon.audio_duration_seconds || record.duration || 0,
     buffered: 0,
-    series: [],
+    series: sameSeries ? state.series : [],
+    seriesPlay: sameSeries ? state.seriesPlay : null,
+    passed: null,
     resumedFrom: null,
   });
-  player.src = sermon.audio_url!;
+  if (!sameSeries) keepSeriesPlay(null);
+  player.src = sourceOf(sermon);
   player.playbackRate = state.speed;
   player.volume = state.volume;
   try {
@@ -364,9 +439,19 @@ export const retry = async (): Promise<void> => {
   const from = state.position;
   const player = element();
   startAt = from;
-  player.src = state.sermon.audio_url!;
+  player.src = sourceOf(state.sermon);
   await start();
 };
+
+// Someone removed the file that is open: go on with the stream from the same place.
+onDownloadRemoved((sermonId) => {
+  if (state.sermon?.id !== sermonId || !audio?.src.startsWith('blob:')) return;
+  const resume = state.status === 'playing' || state.status === 'loading';
+  startAt = state.position;
+  lastTime = null;
+  audio.src = state.sermon.audio_url!;
+  if (resume) void start();
+});
 
 export const seek = (seconds: number): void => {
   const player = element();
@@ -392,8 +477,12 @@ export const playNeighbour = (step: 1 | -1): void => {
     seek(0);
     return;
   }
-  const other = neighbour(step);
-  if (other && hasStreamableAudio(other)) void playMessage(other);
+  if (state.seriesPlay) {
+    goTo(step);
+    return;
+  }
+  const other = nextUp(step);
+  if (other) void playMessage(other);
 };
 
 export const setSpeed = (speed: number): void => {
@@ -415,7 +504,8 @@ export const setSubtitlesOn = (subtitlesOn: boolean): void => {
 };
 
 export const setAutoNext = (autoNext: boolean): void => {
-  set({ autoNext });
+  set({ autoNext, ...(autoNext ? {} : { seriesPlay: null }) });
+  if (!autoNext) keepSeriesPlay(null);
   saveSettings();
 };
 
@@ -426,8 +516,11 @@ export const closePlayer = (forget = true): void => {
   if (!state.sermon) return;
   save(true);
   window.clearInterval(sleepTicker);
-  if (forget) localStorage.removeItem(LAST_KEY + currentOwner());
-  set({ sermon: null, status: 'paused', position: 0, duration: 0, expanded: false, sleep: null, series: [], resumedFrom: null });
+  if (forget) {
+    localStorage.removeItem(LAST_KEY + currentOwner());
+    keepSeriesPlay(null);
+  }
+  set({ sermon: null, status: 'paused', position: 0, duration: 0, expanded: false, sleep: null, series: [], seriesPlay: null, passed: null, resumedFrom: null });
   wantsToPlay = false;
   if (audio) {
     audio.pause();
@@ -438,11 +531,19 @@ export const closePlayer = (forget = true): void => {
 };
 
 /** Brings back the last message, paused where it stopped, when the app opens again. */
-export const restoreLast = (): void => {
+export const restoreLast = async (): Promise<void> => {
+  await downloadsReady;
   if (state.sermon) return;
   try {
     const sermon: Sermon | null = JSON.parse(localStorage.getItem(LAST_KEY + currentOwner()) || 'null');
-    if (sermon && hasStreamableAudio(sermon) && resumePoint(getRecord(sermon.id)) > 0) load(sermon);
+    const playing: { id: number; fromStart: boolean } | null = JSON.parse(localStorage.getItem(SERIES_KEY + currentOwner()) || 'null');
+    if (sermon && hasStreamableAudio(sermon) && resumePoint(getRecord(sermon.id)) > 0) {
+      load(sermon);
+      if (playing && playing.id === sermon.series?.id) {
+        set({ seriesPlay: { fromStart: playing.fromStart } });
+        keepSeriesPlay(state.seriesPlay);
+      }
+    }
   } catch {
     // ignore
   }
@@ -513,10 +614,8 @@ function setUpMediaKeys(): void {
 }
 
 function updateMediaKeys(): void {
-  const next = neighbour(1);
-  const previous = neighbour(-1);
-  handle('nexttrack', next && hasStreamableAudio(next) ? () => playNeighbour(1) : null);
-  handle('previoustrack', previous && hasStreamableAudio(previous) ? () => playNeighbour(-1) : null);
+  handle('nexttrack', nextUp(1) ? () => playNeighbour(1) : null);
+  handle('previoustrack', nextUp(-1) ? () => playNeighbour(-1) : null);
 }
 
 function updateMediaInfo(): void {
