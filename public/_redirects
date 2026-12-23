@@ -1,0 +1,2 @@
+# Test versions only: passes the audio through this site until the audio store lets the app read whole files.
+/test-audio/*  https://audio.gethsemaneglobal.org/:splat  200
