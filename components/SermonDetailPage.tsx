@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Sermon,
+  displayDuration,
   hasStreamableAudio,
   recordSermonProgress,
   getLocalSermonProgressMap,
@@ -238,7 +239,7 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack }) =>
 
                 <div>
                   <h4 className="text-xs font-bold text-white">Apostolic Audio Ministration</h4>
-                  <p className="text-[10.5px] text-neutral-400 mt-0.5">Duration: {sermon.duration || 'Full Ministration'}</p>
+                  <p className="text-[10.5px] text-neutral-400 mt-0.5">Duration: {displayDuration(sermon) || 'Full Ministration'}</p>
                 </div>
 
                 {canStream && (
