@@ -58,7 +58,7 @@ const App: React.FC = () => {
     return <SplashScreen />;
   }
 
-  if (!onboardingCompleted) {
+  if (!onboardingCompleted && !isTestVersion) {
     return <OnboardingPage onOnboardingComplete={handleOnboardingComplete} />;
   }
 
