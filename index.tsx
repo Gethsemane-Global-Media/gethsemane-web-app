@@ -17,7 +17,13 @@ root.render(
 
 if ('serviceWorker' in navigator) {
   let refreshing = false;
+  let isFirstVisit = !navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
+    // On a first visit the page already is the newest version.
+    if (isFirstVisit) {
+      isFirstVisit = false;
+      return;
+    }
     if (refreshing) return;
     refreshing = true;
     // Never cut a message off for an update: it comes when the sound stops.
