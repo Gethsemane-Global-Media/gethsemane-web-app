@@ -5,9 +5,10 @@ import SplashScreen from './components/SplashScreen';
 import OnboardingPage from './components/OnboardingPage';
 import { UserProfileProvider } from './hooks/useUserProfile';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { isTestVersion } from './utils/testVersion';
 
 const AppContent: React.FC = () => {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, updateUser } = useAuth();
 
   if (isLoading) {
     return <SplashScreen />;
@@ -15,6 +16,14 @@ const AppContent: React.FC = () => {
 
   return (
     <div className="font-sans">
+      {isTestVersion && !isAuthenticated && (
+        <button
+          onClick={() => updateUser({ name: 'Guest', role: 'Community Member' })}
+          className="w-full bg-brand-primary text-white text-sm font-semibold py-3 px-4"
+        >
+          Test version: open it without signing in
+        </button>
+      )}
       {isAuthenticated ? <MainApp /> : <AuthPage onLoginSuccess={() => {}} />}
     </div>
   );

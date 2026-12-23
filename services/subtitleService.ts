@@ -1,3 +1,4 @@
+import { isTestVersion } from '../utils/testVersion';
 import { useEffect, useState } from 'react';
 import { getApiBaseUrl } from '../utils/apiConfig';
 import type { Sermon } from './sermonService';
@@ -10,11 +11,9 @@ export interface SubtitleLine {
 
 const cache = new Map<number, Promise<SubtitleLine[]>>();
 
-/** Netlify's test versions show sample subtitles that no one has published in Rooted yet. */
-const isTestVersion = window.location.hostname.startsWith('deploy-preview-');
-
 const fetchLines = async (sermon: Sermon): Promise<SubtitleLine[]> => {
   if (!sermon.has_subtitles) {
+    // Test versions show sample subtitles that no one has published in Rooted yet.
     if (!isTestVersion || sermon.id !== 145) return [];
     return (await (await fetch('/test-subtitles/145.json')).json()).segments;
   }
