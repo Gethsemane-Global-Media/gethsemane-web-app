@@ -12,8 +12,10 @@ import {
 import { pullFavourites } from '../../services/favourites';
 import { isGuest } from '../../services/guest';
 import { pullProgress } from '../../services/listeningStore';
+import { sendReports } from '../../services/reports';
 import { FullPlayer } from './FullPlayer';
 import { MiniPlayer } from './MiniPlayer';
+import { ReportSheet } from './Report';
 import { ShareCard } from './Share';
 
 /** The player for the signed-in part of the app and for a shared sermon. Sits outside the pages, so it stays while they change. */
@@ -22,6 +24,7 @@ const Player: React.FC = () => {
     // A guest has no account to bring anything in from.
     if (isGuest()) return () => closePlayer(false);
     void pullFavourites();
+    void sendReports();
     void restoreLast()
       .then(pullProgress)
       .then(adoptNewerPlace);
@@ -56,6 +59,7 @@ const Player: React.FC = () => {
       <MiniPlayer />
       <FullPlayer />
       <ShareCard />
+      <ReportSheet />
     </>
   );
 };

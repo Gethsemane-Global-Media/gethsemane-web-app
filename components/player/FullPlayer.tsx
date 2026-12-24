@@ -187,7 +187,7 @@ export const FullPlayer: React.FC = () => {
       <div className="relative mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col px-6 pb-[max(16px,env(safe-area-inset-bottom))] lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center lg:gap-16 lg:px-10 lg:pb-10 short:grid short:max-w-5xl short:grid-cols-2 short:items-center short:gap-8 short:pb-2">
         {/* Words or series: takes the cover's place on a phone, sits beside it on a computer */}
         <div className={`min-h-0 flex-1 lg:order-2 lg:h-[min(74vh,720px)] short:order-2 short:h-full ${wide ? 'block' : 'hidden'}`}>
-          {panel === 'subtitles' && <SubtitlesPanel key={sermon.id} lines={lines} className="h-full" />}
+          {panel === 'subtitles' && <SubtitlesPanel key={sermon.id} sermon={sermon} lines={lines} className="h-full" />}
           {panel === 'series' && <SeriesList current={sermon} series={series} />}
         </div>
 

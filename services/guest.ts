@@ -7,8 +7,8 @@ import { useSyncExternalStore } from 'react';
  * they have, they come back to the sermon and to what they were about to do.
  */
 
-/** What a guest pressed: keep it in the app, save the file, mark it as a favourite, or go to other sermons. */
-export type Wish = 'download' | 'file' | 'favourite' | 'more';
+/** What a guest pressed: keep it in the app, save the file, mark it as a favourite, report a wrong word, or go to other sermons. */
+export type Wish = 'download' | 'file' | 'favourite' | 'report' | 'more';
 
 const WISH_KEY = 'gethsemane_guest_wish';
 
