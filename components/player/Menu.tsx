@@ -27,7 +27,7 @@ export const Menu: React.FC<Props> = ({ label, title, button, items, className =
     if (!open) return undefined;
     const options = list.current?.querySelectorAll<HTMLButtonElement>('button');
     const chosen = list.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]');
-    (chosen ?? options?.[0])?.focus();
+    (chosen ?? options?.[0])?.focus({ preventScroll: true });
     const outside = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     };
@@ -37,7 +37,7 @@ export const Menu: React.FC<Props> = ({ label, title, button, items, className =
 
   const close = () => {
     setOpen(false);
-    trigger.current?.focus();
+    trigger.current?.focus({ preventScroll: true });
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {

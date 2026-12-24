@@ -167,7 +167,8 @@ export const FullPlayer: React.FC = () => {
       onKeyDown={onKeyDown}
       className="player-sheet fixed inset-0 z-[55] flex flex-col overflow-hidden bg-[#141F0A] text-white"
     >
-      <div className="pointer-events-none absolute inset-0 opacity-40" aria-hidden="true">
+      {/* Cut off here: a picture reaching past the player gives it hidden room to scroll, and a menu that opens then shifts everything up. */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden opacity-40" aria-hidden="true">
         <Cover sermon={sermon} className="h-full w-full scale-125 !bg-transparent blur-3xl saturate-150" />
       </div>
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#1F3010]/60 via-[#17240B]/85 to-[#10190A]" aria-hidden="true" />
@@ -255,7 +256,7 @@ export const FullPlayer: React.FC = () => {
                 <SubtitlesGlyph />
               </button>
             )}
-            <DownloadMenu sermon={sermon} className={tool} align="center" />
+            <DownloadMenu sermon={sermon} className={tool} align="right" />
             {hasSeries && (
               <button
                 type="button"
