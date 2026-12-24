@@ -269,7 +269,7 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
             role="tab"
             aria-selected={place.tab === tab}
             onClick={() => goTo({ tab, seriesId: null })}
-            className={`min-h-[44px] flex-auto rounded-xl px-1 text-[13px] font-semibold min-[400px]:text-sm transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary ${
+            className={`min-h-[44px] flex-auto rounded-xl px-0.5 text-[13px] font-semibold min-[400px]:px-1 min-[400px]:text-sm transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary ${
               place.tab === tab ? 'bg-white text-brand-primary shadow-2xs' : 'text-brand-dark hover:bg-white/50'
             }`}
           >

@@ -46,7 +46,7 @@ const Row: React.FC<{ sermon: Sermon; onOpen: (sermon: Sermon) => void; onRemove
       </button>
       <div className="min-w-0 flex-1">
         <button type="button" onClick={() => onOpen(sermon)} className="block w-full pt-1 text-left cursor-pointer">
-          <span className="line-clamp-2 text-sm font-semibold leading-snug text-brand-dark">{sermon.title}</span>
+          <span className="line-clamp-3 text-sm font-semibold leading-snug text-brand-dark">{sermon.title}</span>
         </button>
         <div className="flex items-center">
           <span className="min-w-0 flex-1 text-xs tabular-nums text-brand-neutral">{detail.join(' · ')}</span>
@@ -127,7 +127,7 @@ export const FavouritesTab: React.FC<{ sermons: Sermon[]; onOpen: (sermon: Sermo
     <section aria-label="Favourites" className="space-y-3">
       {removed && !ids.includes(removed.id) && (
         <p role="status" className="flex items-center gap-2 rounded-2xl bg-brand-nav-active-bg py-1 pl-4 pr-1 text-sm text-brand-dark">
-          <span className="min-w-0 flex-1 truncate">{removed.title} is off your favourites.</span>
+          <span className="min-w-0 flex-1 truncate">Taken off: {removed.title}</span>
           <button
             type="button"
             className="min-h-[44px] shrink-0 rounded-full px-3 font-semibold text-brand-primary hover:bg-white/60 cursor-pointer"
