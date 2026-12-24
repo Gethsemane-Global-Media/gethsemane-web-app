@@ -21,9 +21,19 @@ const ReportForm: React.FC<{ draft: NonNullable<ReturnType<typeof useReportDraft
     return () => document.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // The line that was spoken last is in view when the report opens.
+  // The line that was spoken last is in view when the report opens. The page's styles
+  // arrive a moment after it, so this holds until the listener touches the list.
   useEffect(() => {
-    if (list.current) list.current.scrollTop = list.current.scrollHeight;
+    const box = list.current;
+    if (!box) return undefined;
+    const toEnd = () => (box.scrollTop = box.scrollHeight);
+    const sizes = new ResizeObserver(toEnd);
+    sizes.observe(box);
+    [...box.children].forEach((line) => sizes.observe(line));
+    const stop = () => sizes.disconnect();
+    const events = ['pointerdown', 'wheel', 'touchstart', 'focusin'] as const;
+    events.forEach((name) => box.addEventListener(name, stop, { once: true, passive: true }));
+    return stop;
   }, []);
 
   const wordsOf = (line: number): string[] => lines[line].text.split(/\s+/).filter(Boolean);
@@ -78,8 +88,8 @@ const ReportForm: React.FC<{ draft: NonNullable<ReturnType<typeof useReportDraft
           {shown.map((line, offset) => {
             const index = from + offset;
             return (
-              <li key={index} className="flex gap-2 px-2 py-1">
-                <span className="w-14 shrink-0 pt-2.5 text-xs tabular-nums text-brand-neutral">{clock(line.start)}</span>
+              <li key={index} className="flex gap-2 px-2 py-0.5">
+                <span className="w-12 shrink-0 pt-2.5 text-xs tabular-nums text-brand-neutral">{clock(line.start)}</span>
                 <span className="flex min-w-0 flex-wrap">
                   {wordsOf(index).map((word, position) => {
                     const on = picked?.line === index && picked.words.includes(position);
@@ -89,8 +99,8 @@ const ReportForm: React.FC<{ draft: NonNullable<ReturnType<typeof useReportDraft
                         type="button"
                         aria-pressed={on}
                         onClick={() => toggle(index, position)}
-                        className={`min-h-[40px] max-w-full break-words rounded-lg px-[5px] text-left text-[17px] cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary ${
-                          on ? 'bg-brand-primary font-semibold text-white' : 'hover:bg-brand-nav-active-bg'
+                        className={`min-h-[38px] max-w-full break-words rounded-lg px-[5px] text-left text-[17px] cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary ${
+                          on ? 'bg-brand-primary font-semibold text-white' : '[@media(hover:hover)]:hover:bg-brand-nav-active-bg'
                         }`}
                       >
                         {word}
