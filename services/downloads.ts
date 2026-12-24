@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { getApiBaseUrl } from '../utils/apiConfig';
 import { audioFileName } from '../utils/audioFileName';
 import { isAppleTouch } from '../utils/device';
+import { isTestVersion } from '../utils/testVersion';
 import { coverFor } from '../utils/messageCover';
 import { Sermon, hasStreamableAudio } from './sermonService';
 import type { SubtitleLine } from './subtitleService';
@@ -156,7 +157,7 @@ const fetchPart = async (item: Download, index: number, signal: AbortSignal): Pr
   const length = partSize(item, index);
   // Its own address, because a copy that Cloudflare kept from streaming may lack
   // the headers that let the app read the file.
-  const response = await fetch(`${item.url}?for=app`, {
+  const response = await fetch(`${isTestVersion ? item.url.replace('https://audio.gethsemaneglobal.org', '/test-audio') : item.url}?for=app`, {
     headers: { Range: `bytes=${from}-${from + length - 1}` },
     cache: 'no-store',
     signal,
