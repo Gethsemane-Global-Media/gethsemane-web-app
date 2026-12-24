@@ -185,3 +185,9 @@ export const ChevronRightGlyph: React.FC<IconProps> = (props) => (
     <path d="M9 6l6 6-6 6" />
   </Stroke>
 );
+
+export const FlagGlyph: React.FC<IconProps> = ({ className }) => (
+  <Stroke className={className}>
+    <path d="M5 21V4M5 4.5c4-2.5 8 2.5 14 0v9.5c-6 2.5-10-2.5-14 0" />
+  </Stroke>
+);

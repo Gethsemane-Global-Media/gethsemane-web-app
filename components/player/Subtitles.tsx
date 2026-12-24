@@ -1,14 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { seek, usePlayer } from '../../services/audioPlayer';
+import { startReport, useReportThanks } from '../../services/reports';
+import type { Sermon } from '../../services/sermonService';
 import { SubtitleLine, lineAt } from '../../services/subtitleService';
 import { clock } from '../../utils/time';
+import { FlagGlyph } from './icons';
+
+const pill = 'pointer-events-auto flex min-h-[44px] items-center gap-2 rounded-full px-4 text-sm font-semibold shadow-lg cursor-pointer';
 
 /** The words of the message, moving with the sound. Tap a line to hear it. */
-export const SubtitlesPanel: React.FC<{ lines: SubtitleLine[]; className?: string }> = ({ lines, className = '' }) => {
+export const SubtitlesPanel: React.FC<{ sermon: Sermon; lines: SubtitleLine[]; className?: string }> = ({ sermon, lines, className = '' }) => {
   const current = usePlayer((p) => lineAt(lines, p.position + 0.15));
   const box = useRef<HTMLDivElement>(null);
   const [following, setFollowing] = useState(true);
   const first = useRef(true);
+  const thanks = useReportThanks();
 
   useEffect(() => {
     if (!following || !box.current) return;
@@ -23,6 +29,14 @@ export const SubtitlesPanel: React.FC<{ lines: SubtitleLine[]; className?: strin
   }, [current, following]);
 
   const stopFollowing = () => setFollowing(false);
+
+  /** The line a listener means: the one being spoken, or, after scrolling by hand, the one in the middle of the view. */
+  const lineInMind = (): number => {
+    const view = box.current;
+    if (following || !view) return current;
+    const middle = view.scrollTop + view.clientHeight / 2;
+    return [...view.querySelectorAll<HTMLElement>('[data-line]')].filter((line) => line.offsetTop <= middle).length - 1;
+  };
 
   return (
     <div className={`relative min-h-0 ${className}`}>
@@ -58,15 +72,28 @@ export const SubtitlesPanel: React.FC<{ lines: SubtitleLine[]; className?: strin
         })}
         <div className="h-[55%]" aria-hidden="true" />
       </div>
-      {!following && (
-        <button
-          type="button"
-          onClick={() => setFollowing(true)}
-          className="absolute bottom-3 left-1/2 min-h-[40px] -translate-x-1/2 rounded-full bg-[#F9FFF5] px-4 text-sm font-semibold text-[#1B2A0E] shadow-lg"
-        >
-          Back to now
-        </button>
-      )}
+      <div role="status" className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center gap-2">
+        {thanks ? (
+          <p className="rounded-full bg-[#F9FFF5] px-4 py-3 text-center text-sm font-semibold text-[#1B2A0E] shadow-lg">{thanks}</p>
+        ) : (
+          <>
+            {!following && (
+              <button type="button" onClick={() => setFollowing(true)} className={`${pill} bg-[#F9FFF5] text-[#1B2A0E]`}>
+                Back to now
+              </button>
+            )}
+            <button
+              type="button"
+              aria-label="Report a wrong word"
+              onClick={() => startReport(sermon, lines, lineInMind())}
+              className={`${pill} bg-[#2C4217] text-white hover:bg-[#38531E]`}
+            >
+              <FlagGlyph className="h-4 w-4" />
+              Wrong word?
+            </button>
+          </>
+        )}
+      </div>
     </div>
   );
 };

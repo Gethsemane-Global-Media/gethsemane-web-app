@@ -12,6 +12,7 @@ const ASKS: Record<Wish, { title: string; text: string }> = {
   download: { title: 'Register to download this sermon', text: 'Create a free account to continue. We’ll bring you straight back here and start the download.' },
   file: { title: 'Register to save this sermon', text: 'Create a free account to continue. We’ll bring you straight back here and save the file.' },
   favourite: { title: 'Register to keep your favourites', text: 'Create a free account to continue. We’ll bring you straight back here, with this sermon in your favourites.' },
+  report: { title: 'Register to report a wrong word', text: 'Create a free account to continue. We’ll bring you straight back to this sermon, where you left it.' },
   more: { title: 'Register to hear more sermons', text: 'This link opens one sermon. Create a free account to continue to all the others.' },
 };
 
