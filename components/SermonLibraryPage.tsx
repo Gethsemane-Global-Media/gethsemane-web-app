@@ -17,6 +17,8 @@ import { ContinueListening } from './player/ContinueListening';
 import { Cover } from './player/Cover';
 import { DownloadIcon } from './player/Download';
 import { DownloadsTab } from './player/DownloadsTab';
+import { FavouritesTab } from './player/FavouritesTab';
+import { HeartButton } from './player/Heart';
 import { SeriesTab } from './player/SeriesTab';
 import { PauseGlyph, PlayGlyph } from './player/icons';
 import { anyDownloaded, downloadsReady, refreshDownloaded, useDownloads } from '../services/downloads';
@@ -30,7 +32,7 @@ interface Props {
 const SWR_SERMONS_CACHE_KEY = LIBRARY_CACHE_KEY;
 const SWR_SERIES_CACHE_KEY = SERIES_CACHE_KEY;
 
-type Tab = 'messages' | 'series' | 'downloads';
+type Tab = 'messages' | 'series' | 'favourites' | 'downloads';
 interface Place {
   tab: Tab;
   seriesId: number | null;
@@ -41,7 +43,7 @@ const placeFromAddress = (): Place => {
   const query = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
   const tab = query.get('tab');
   return {
-    tab: tab === 'series' || tab === 'downloads' ? tab : 'messages',
+    tab: tab === 'series' || tab === 'favourites' || tab === 'downloads' ? tab : 'messages',
     seriesId: tab === 'series' ? Number(query.get('id')) || null : null,
   };
 };
@@ -251,12 +253,13 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
         </p>
       )}
 
-      {/* Messages, series and downloads */}
+      {/* Messages, series, favourites and downloads */}
       <div role="tablist" aria-label="Library" className="flex gap-1 rounded-2xl bg-[#EAF3E4] p-1">
         {(
           [
             ['messages', 'Messages'],
             ['series', 'Series'],
+            ['favourites', 'Favourites'],
             ['downloads', 'Downloads'],
           ] as [Tab, string][]
         ).map(([tab, name]) => (
@@ -266,7 +269,7 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
             role="tab"
             aria-selected={place.tab === tab}
             onClick={() => goTo({ tab, seriesId: null })}
-            className={`min-h-[44px] flex-1 rounded-xl px-2 text-sm font-semibold transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary ${
+            className={`min-h-[44px] flex-auto rounded-xl px-0.5 text-[13px] font-semibold min-[400px]:px-1 min-[400px]:text-sm transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary ${
               place.tab === tab ? 'bg-white text-brand-primary shadow-2xs' : 'text-brand-dark hover:bg-white/50'
             }`}
           >
@@ -292,6 +295,7 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
           <SeriesTab sermons={sermons} openId={place.seriesId} onOpenSeries={(seriesId) => goTo({ tab: 'series', seriesId })} onOpenMessage={openMessage} />
         </>
       )}
+      {place.tab === 'favourites' && <FavouritesTab sermons={sermons} onOpen={openMessage} />}
       {place.tab === 'downloads' && <DownloadsTab onOpen={openMessage} />}
 
       {place.tab === 'messages' && (
@@ -496,6 +500,7 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
                       {sermon.speaker}
                     </p>
                   </div>
+                  <HeartButton sermon={sermon} className="-ml-3 -mr-2 -mt-2 self-start text-brand-primary hover:bg-brand-nav-active-bg" />
                 </div>
 
                 {stoppedAt > 0 && record && (

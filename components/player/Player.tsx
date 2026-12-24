@@ -9,6 +9,7 @@ import {
   skip,
   togglePlay,
 } from '../../services/audioPlayer';
+import { pullFavourites } from '../../services/favourites';
 import { pullProgress } from '../../services/listeningStore';
 import { FullPlayer } from './FullPlayer';
 import { MiniPlayer } from './MiniPlayer';
@@ -16,6 +17,7 @@ import { MiniPlayer } from './MiniPlayer';
 /** The player for the signed-in part of the app. Sits outside the pages, so it stays while they change. */
 const Player: React.FC = () => {
   useEffect(() => {
+    void pullFavourites();
     void restoreLast()
       .then(pullProgress)
       .then(adoptNewerPlace);

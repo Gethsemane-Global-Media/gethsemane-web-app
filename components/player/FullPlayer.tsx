@@ -20,6 +20,7 @@ import { clock } from '../../utils/time';
 import { SleepMenu, SpeedMenu, Transport } from './Controls';
 import { Cover } from './Cover';
 import { DownloadMenu } from './Download';
+import { HeartButton } from './Heart';
 import { SeekBar } from './SeekBar';
 import { SubtitlesPanel } from './Subtitles';
 import { CheckGlyph, ChevronDownGlyph, CloseGlyph, ListGlyph, SubtitlesGlyph } from './icons';
@@ -196,7 +197,7 @@ export const FullPlayer: React.FC = () => {
 
           <div className={`flex items-center gap-3 ${wide ? 'pt-3 lg:pt-0' : ''}`}>
             {wide && <Cover sermon={sermon} className="h-12 w-12 shrink-0 rounded-xl lg:hidden short:block" />}
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <h2 className={`font-semibold leading-snug [text-wrap:balance] ${wide ? 'line-clamp-2 text-base lg:text-xl' : 'line-clamp-3 text-xl'}`}>{sermon.title}</h2>
               <p className="mt-0.5 truncate text-sm text-white/75">
                 {sermon.speaker}
@@ -204,6 +205,7 @@ export const FullPlayer: React.FC = () => {
                 {played && <span className="text-[#CBE8B3]"> · {played}</span>}
               </p>
             </div>
+            <HeartButton sermon={sermon} className="-mr-2 self-start text-white hover:bg-white/10 aria-pressed:text-[#CBE8B3]" />
           </div>
 
           <div className="mt-3 lg:mt-5">

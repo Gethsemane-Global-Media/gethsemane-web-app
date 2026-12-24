@@ -297,6 +297,22 @@ const hasRoomFor = async (size: number, received: number): Promise<boolean> => {
   }
 };
 
+/** Bytes this device lacks to keep all these messages beside what is already on its way, or 0 when they fit. */
+export const roomMissingFor = async (sermons: Sermon[]): Promise<number> => {
+  const toCome = sermons.map((sermon) => (sermon.audio_size_bytes ?? 0) - (downloads[sermon.id]?.received ?? 0));
+  Object.values(downloads).forEach((item) => {
+    if (item.status === 'waiting' || item.status === 'downloading') toCome.push(item.size - item.received);
+  });
+  const largest = Math.max(0, ...sermons.map((sermon) => sermon.audio_size_bytes ?? 0));
+  try {
+    const { quota, usage } = await navigator.storage.estimate();
+    if (quota === undefined) return 0;
+    return Math.max(0, toCome.reduce((sum, size) => sum + size, largest) - (quota - (usage ?? 0)));
+  } catch {
+    return 0;
+  }
+};
+
 export const startDownload = async (sermon: Sermon): Promise<void> => {
   if (!canDownload(sermon)) return;
   const before = downloads[sermon.id];
