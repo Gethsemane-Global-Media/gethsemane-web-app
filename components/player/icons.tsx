@@ -168,6 +168,12 @@ export const BinGlyph: React.FC<IconProps> = (props) => (
   </Stroke>
 );
 
+export const HeartGlyph: React.FC<IconProps & { filled?: boolean }> = ({ className = 'w-6 h-6', filled = false }) => (
+  <svg className={className} viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 20.3S3.5 15.4 3.5 9.2A4.7 4.7 0 0 1 8.200 4.500c1.700 0 3 .9 3.800 2.200.8-1.300 2.100-2.200 3.800-2.200a4.700 4.700 0 0 1 4.700 4.700c0 6.200-8.500 11.100-8.500 11.100z" />
+  </svg>
+);
+
 export const ChevronRightGlyph: React.FC<IconProps> = (props) => (
   <Stroke {...props}>
     <path d="M9 6l6 6-6 6" />

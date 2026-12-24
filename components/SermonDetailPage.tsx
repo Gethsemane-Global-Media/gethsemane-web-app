@@ -4,6 +4,7 @@ import { pause } from '../services/audioPlayer';
 import { playedLabel, setPlayed, useListeningRecord } from '../services/listeningStore';
 import { getYouTubeEmbedUrl, getYouTubeVideoId } from '../utils/mediaUtils';
 import { formatDisplayDate } from '../utils/dateUtils';
+import { HeartButton } from './player/Heart';
 import { MessageAudioCard } from './player/MessageAudioCard';
 
 interface Props {
@@ -101,7 +102,7 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack }) =>
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-gray-200/80 bg-white/95 px-3.5 py-2.5 backdrop-blur-md">
         <button
           onClick={onNavigateBack}
-          className="flex items-center gap-1 rounded-full px-2 py-1 text-brand-dark hover:bg-gray-100 transition-colors cursor-pointer"
+          className="flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-brand-dark hover:bg-gray-100 transition-colors cursor-pointer"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M15 19l-7-7 7-7" />
@@ -109,10 +110,11 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack }) =>
           <span className="text-xs font-bold">Library</span>
         </button>
 
-        <div className="text-xs font-bold text-brand-dark truncate max-w-[200px] lg:max-w-xl lg:text-base">
+        <div className="min-w-0 flex-1 truncate px-2 text-center text-xs font-bold text-brand-dark lg:text-base">
           {sermon.title}
         </div>
 
+        <HeartButton sermon={sermon} className="-my-2 mr-1 text-brand-primary hover:bg-brand-nav-active-bg" />
         <button
           onClick={handleToggleListened}
           aria-pressed={isCompleted}
