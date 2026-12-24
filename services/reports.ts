@@ -6,7 +6,6 @@ import { needsAccount } from './guest';
 import { currentOwner } from './listeningStore';
 import type { Sermon } from './sermonService';
 import type { SubtitleLine } from './subtitleService';
-import { isTestVersion } from '../utils/testVersion';
 
 /**
  * Words that listeners say are wrong in Read along.
@@ -103,13 +102,6 @@ const drop = (owner: string, key: string): void => {
 
 /** True once Rooted has the report, or can never take it (the message has left the library). */
 const deliver = async ({ sermon_id, ...report }: Report): Promise<boolean> => {
-  if (isTestVersion) {
-    // The live Rooted doesn't take reports yet: they stay in this browser, for /test-list/.
-    const { id, title, speaker, audio_url } = testSermon!;
-    const kept = JSON.parse(localStorage.getItem('testReports') || '[]');
-    localStorage.setItem('testReports', JSON.stringify([...kept, { ...report, id: kept.length + 1, by: 'You', status: 'open', sermon: { id, title, speaker, audio_url } }]));
-    return true;
-  }
   const response = await authorizedFetch(`${API}/sermons/${sermon_id}/subtitle-reports`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -119,7 +111,6 @@ const deliver = async ({ sermon_id, ...report }: Report): Promise<boolean> => {
   return response.ok || response.status === 404 || response.status === 422;
 };
 
-let testSermon: Sermon | null = null;
 let sending: Promise<void> | null = null;
 
 /** Sends the reports Rooted doesn't have yet, one after the other. */
@@ -129,7 +120,7 @@ export const sendReports = (): Promise<void> => {
     try {
       for (;;) {
         // Rooted takes reports from members only, so they wait for the next sign-in.
-        if (currentOwner() !== owner || (!getAuthToken() && !isTestVersion)) return;
+        if (currentOwner() !== owner || !getAuthToken()) return;
         const next = [...read(owner), ...unkept][0];
         if (!next || !(await deliver(next))) return;
         drop(owner, next.report_key);
@@ -160,7 +151,6 @@ const newKey = (): string =>
   );
 
 export const sendReport = async (sermon: Sermon, line: SubtitleLine, word: string, note: string): Promise<void> => {
-  testSermon = sermon;
   const owner = currentOwner();
   const report: Report = {
     report_key: newKey(),
