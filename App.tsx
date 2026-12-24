@@ -8,9 +8,12 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { SharedSermonPage } from './components/SharedSermonPage';
 import { sharedCode } from './services/guest';
 import { AuthView } from './types';
+import { isTestVersion } from './utils/testVersion';
 
 const AppContent: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth();
+  const [isTestGuest, setIsTestGuest] = useState(() => isTestVersion && localStorage.getItem('testGuest') === 'true');
+  const showApp = isAuthenticated || isTestGuest;
   const code = sharedCode();
   // Where a guest with a share link has gone to register or sign in.
   const [door, setDoor] = useState<AuthView | null>(null);
@@ -34,7 +37,20 @@ const AppContent: React.FC = () => {
 
   return (
     <div className="font-sans">
-      {isAuthenticated ? (
+      {/* Netlify's own bar covers the bottom of the screen, where the player sits. */}
+      {isTestVersion && <style>{'body > :not(#root):not(script):not(style) { display: none !important; }'}</style>}
+      {isTestVersion && !showApp && (!code || door !== null) && (
+        <button
+          onClick={() => {
+            localStorage.setItem('testGuest', 'true');
+            setIsTestGuest(true);
+          }}
+          className="w-full bg-brand-primary text-white text-sm font-semibold py-3 px-4"
+        >
+          Test version: go on as if you had registered
+        </button>
+      )}
+      {showApp ? (
         <MainApp />
       ) : code && door === null ? (
         <SharedSermonPage code={code} onSignIn={openDoor} />
@@ -73,7 +89,7 @@ const App: React.FC = () => {
     return <SplashScreen />;
   }
 
-  if (!onboardingCompleted && !isShareLink) {
+  if (!onboardingCompleted && !isShareLink && !isTestVersion) {
     return <OnboardingPage onOnboardingComplete={handleOnboardingComplete} />;
   }
 
