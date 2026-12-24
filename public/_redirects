@@ -1,2 +1,0 @@
-# Test versions only: passes the audio through this site.
-/test-audio/*  https://audio.gethsemaneglobal.org/:splat  200

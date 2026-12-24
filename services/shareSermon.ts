@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { getApiBaseUrl } from '../utils/apiConfig';
 import { authorizedFetch } from '../utils/authToken';
-import { isTestVersion } from '../utils/testVersion';
 import { hasStreamableAudio, type Sermon } from './sermonService';
 
 /**
@@ -21,7 +20,6 @@ export const rememberCode = (sermonId: number, code: string): void => void codes
 const fetchCode = async (sermonId: number): Promise<string> => {
   const known = codes.get(sermonId);
   if (known) return known;
-  if (isTestVersion) return `${sermonId}-000000000000`;
   const response = await authorizedFetch(`${API}/sermons/${sermonId}/share`, { signal: AbortSignal.timeout(10000) });
   if (!response.ok) throw new Error(`Rooted answered ${response.status}`);
   const { code } = await response.json();
@@ -36,14 +34,9 @@ export const prepareShare = (sermon: Sermon): void => {
 
 /** Someone with an open share link, by its code. Null when the link opens nothing. */
 export const fetchShared = async (code: string): Promise<Sermon | null> => {
-  // The live Rooted doesn't have the share codes yet.
-  const response = await fetch(isTestVersion ? `${API}/sermons/${Number.parseInt(code, 10)}` : `${API}/shared-sermons/${code}`, { headers: { Accept: 'application/json' } });
+  const response = await fetch(`${API}/shared-sermons/${code}`, { headers: { Accept: 'application/json' } });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Rooted answered ${response.status}`);
-  if (isTestVersion) {
-    const { audio_download_url: _a, youtube_video_url: _b, telegram_audio_url: _c, sermon_notes: _d, sermon_series_id: _e, ...rest } = await response.json();
-    return { ...rest, has_video: false, series: rest.series && { title: rest.series.title } };
-  }
   return response.json();
 };
 

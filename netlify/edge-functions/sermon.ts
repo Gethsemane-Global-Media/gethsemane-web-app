@@ -56,7 +56,7 @@ export default async (request: Request): Promise<Response> => {
 
   const [app, found] = await Promise.all([
     fetch(new URL('/', page)),
-    code ? fetch(page.hostname.startsWith('deploy-preview-') ? `${ROOTED}/sermons/${Number.parseInt(code, 10)}` : `${ROOTED}/shared-sermons/${code}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(4000) }).catch(() => null) : null,
+    code ? fetch(`${ROOTED}/shared-sermons/${code}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(4000) }).catch(() => null) : null,
   ]);
   let html = await app.text();
   if (found?.ok) {
