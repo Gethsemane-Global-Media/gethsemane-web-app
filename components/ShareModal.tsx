@@ -13,6 +13,11 @@ interface ShareModalProps {
   caption?: string;
   /** Text written by Copy/WhatsApp. Defaults to the caption plus the link. */
   copyText?: string;
+  /** Copy puts the link alone on the clipboard, without the text around it. */
+  copyLinkOnly?: boolean;
+  /** Words under the QR code. Default to an invitation to the app. */
+  scanLabel?: string;
+  scanNote?: string;
 }
 
 const DEFAULT_CAPTION =
@@ -37,11 +42,15 @@ const ShareModal: React.FC<ShareModalProps> = ({
   title = 'Share with friends',
   caption = DEFAULT_CAPTION,
   copyText,
+  copyLinkOnly = false,
+  scanLabel = 'Scan to open Gethsemane',
+  scanNote,
 }) => {
   const url =
     shareUrl || (typeof window !== 'undefined' ? window.location.origin : '');
   const host = url.replace(/^https?:\/\//, '').replace(/\/+$/, '');
   const message = copyText || `${caption} ${url}`;
+  const toCopy = copyLinkOnly ? url : message;
 
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [isCopied, setIsCopied] = useState(false);
@@ -84,10 +93,10 @@ const ShareModal: React.FC<ShareModalProps> = ({
   const handleCopy = useCallback(async () => {
     try {
       if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(message);
+        await navigator.clipboard.writeText(toCopy);
       } else {
         const field = document.createElement('textarea');
-        field.value = message;
+        field.value = toCopy;
         field.setAttribute('readonly', '');
         field.style.position = 'fixed';
         field.style.opacity = '0';
@@ -102,11 +111,16 @@ const ShareModal: React.FC<ShareModalProps> = ({
     } catch (err) {
       console.error('Failed to copy share text: ', err);
     }
-  }, [message]);
+  }, [toCopy]);
 
   const handleNativeShare = async () => {
     try {
-      await navigator.share({ title: 'Gethsemane', text: message, url });
+      await navigator.share({
+        title: 'Gethsemane',
+        // The link travels on its own, so it shouldn't be in the text as well.
+        text: message.replace(url, '').trim(),
+        url,
+      });
     } catch (err) {
       if ((err as DOMException)?.name !== 'AbortError') {
         console.error('Error sharing:', err);
@@ -203,11 +217,15 @@ const ShareModal: React.FC<ShareModalProps> = ({
             </div>
 
             <p className="mt-4 text-center text-[15px] font-semibold leading-snug">
-              Scan to open Gethsemane
+              {scanLabel}
             </p>
             <p className="mt-1 text-center text-[11.5px] leading-relaxed text-white/65">
-              Invite a friend to{' '}
-              <span className="font-semibold text-brand-accent">{host}</span>
+              {scanNote ?? (
+                <>
+                  Invite a friend to{' '}
+                  <span className="font-semibold text-brand-accent">{host}</span>
+                </>
+              )}
             </p>
 
             <div className="mt-4 grid grid-cols-2 gap-2.5">

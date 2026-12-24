@@ -1,18 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import { Sermon, displayDuration, hasStreamableAudio } from '../services/sermonService';
 import { pause } from '../services/audioPlayer';
+import { isGuest } from '../services/guest';
 import { playedLabel, setPlayed, useListeningRecord } from '../services/listeningStore';
 import { getYouTubeEmbedUrl, getYouTubeVideoId } from '../utils/mediaUtils';
 import { formatDisplayDate } from '../utils/dateUtils';
 import { HeartButton } from './player/Heart';
 import { MessageAudioCard } from './player/MessageAudioCard';
+import { ShareButton } from './player/Share';
 
 interface Props {
   sermon: Sermon;
   onNavigateBack: () => void;
+  /** Shown to a guest in place of the notes. */
+  children?: React.ReactNode;
 }
 
-export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack }) => {
+export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack, children }) => {
+  const guest = isGuest();
   const hasPlayableVideo = Boolean(sermon.youtube_video_url && getYouTubeVideoId(sermon.youtube_video_url));
   const embedUrl = getYouTubeEmbedUrl(sermon.youtube_video_url);
   const canStream = hasStreamableAudio(sermon);
@@ -115,27 +120,29 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack }) =>
         </div>
 
         <HeartButton sermon={sermon} className="-my-2 mr-1 text-brand-primary hover:bg-brand-nav-active-bg" />
-        <button
-          onClick={handleToggleListened}
-          aria-pressed={isCompleted}
-          title={isCompleted ? 'Remove the played mark' : 'Mark as played'}
-          className={`shrink-0 whitespace-nowrap px-2.5 py-1 rounded-xl text-[10.5px] font-bold transition-all cursor-pointer flex items-center gap-1 ${
-            isCompleted
-              ? 'bg-emerald-600 text-white shadow-2xs'
-              : 'bg-gray-100 text-brand-secondary hover:text-brand-dark'
-          }`}
-        >
-          {isCompleted ? (
-            <>
-              <svg className="w-3 h-3 fill-current" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-              </svg>
-              <span>Played</span>
-            </>
-          ) : (
-            <span>Mark as played</span>
-          )}
-        </button>
+        {!guest && (
+          <button
+            onClick={handleToggleListened}
+            aria-pressed={isCompleted}
+            title={isCompleted ? 'Remove the played mark' : 'Mark as played'}
+            className={`shrink-0 whitespace-nowrap px-2.5 py-1 rounded-xl text-[10.5px] font-bold transition-all cursor-pointer flex items-center gap-1 ${
+              isCompleted
+                ? 'bg-emerald-600 text-white shadow-2xs'
+                : 'bg-gray-100 text-brand-secondary hover:text-brand-dark'
+            }`}
+          >
+            {isCompleted ? (
+              <>
+                <svg className="w-3 h-3 fill-current" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                </svg>
+                <span>Played</span>
+              </>
+            ) : (
+              <span>Mark as played</span>
+            )}
+          </button>
+        )}
       </div>
 
       <div className="mx-auto max-w-2xl px-3.5 sm:px-5 pt-3 space-y-3 lg:max-w-none lg:px-0 lg:pt-6 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-6 lg:items-start">
@@ -244,9 +251,15 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack }) =>
             )}
           </div>
 
-          <h1 className="text-base sm:text-lg font-black text-brand-dark leading-tight">
-            {sermon.title}
-          </h1>
+          <div className="flex items-start justify-between gap-3">
+            <h1 className="min-w-0 pt-1.5 text-base sm:text-lg font-black text-brand-dark leading-tight">
+              {sermon.title}
+            </h1>
+            <ShareButton
+              sermon={sermon}
+              className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-brand-nav-active-bg px-4 text-sm font-semibold text-brand-primary transition-transform active:scale-95 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary"
+            />
+          </div>
 
           <div className="flex items-center gap-2 text-[11px] text-brand-secondary pt-1 border-t border-gray-100">
             <span>Ministered by <strong className="text-brand-dark font-bold">{sermon.speaker}</strong></span>
@@ -256,18 +269,20 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack }) =>
         </div>
 
         {/* Compact Scripture Notes & Markdown Card */}
-        <div className="rounded-2xl bg-white p-3.5 sm:p-4 border border-gray-200/90 shadow-2xs space-y-2">
-          <div className="flex items-center justify-between pb-1.5 border-b border-gray-100">
-            <div className="flex items-center gap-1.5">
-              <svg className="w-3.5 h-3.5 text-brand-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-              </svg>
-              <h3 className="text-xs font-bold text-brand-dark">Apostolic Notes & Scripture Anchors</h3>
+        {guest ? children : (
+          <div className="rounded-2xl bg-white p-3.5 sm:p-4 border border-gray-200/90 shadow-2xs space-y-2">
+            <div className="flex items-center justify-between pb-1.5 border-b border-gray-100">
+              <div className="flex items-center gap-1.5">
+                <svg className="w-3.5 h-3.5 text-brand-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                </svg>
+                <h3 className="text-xs font-bold text-brand-dark">Apostolic Notes & Scripture Anchors</h3>
+              </div>
             </div>
-          </div>
 
-          {renderMarkdownNotes(sermon.sermon_notes)}
-        </div>
+            {renderMarkdownNotes(sermon.sermon_notes)}
+          </div>
+        )}
       </div>
     </div>
   );

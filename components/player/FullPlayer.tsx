@@ -22,6 +22,7 @@ import { Cover } from './Cover';
 import { DownloadMenu } from './Download';
 import { HeartButton } from './Heart';
 import { SeekBar } from './SeekBar';
+import { ShareButton } from './Share';
 import { SubtitlesPanel } from './Subtitles';
 import { CheckGlyph, ChevronDownGlyph, CloseGlyph, ListGlyph, SubtitlesGlyph } from './icons';
 
@@ -166,7 +167,8 @@ export const FullPlayer: React.FC = () => {
       onKeyDown={onKeyDown}
       className="player-sheet fixed inset-0 z-[55] flex flex-col overflow-hidden bg-[#141F0A] text-white"
     >
-      <div className="pointer-events-none absolute inset-0 opacity-40" aria-hidden="true">
+      {/* Cut off here: a picture reaching past the player gives it hidden room to scroll, and a menu that opens then shifts everything up. */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden opacity-40" aria-hidden="true">
         <Cover sermon={sermon} className="h-full w-full scale-125 !bg-transparent blur-3xl saturate-150" />
       </div>
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#1F3010]/60 via-[#17240B]/85 to-[#10190A]" aria-hidden="true" />
@@ -176,6 +178,7 @@ export const FullPlayer: React.FC = () => {
           <ChevronDownGlyph className="h-7 w-7" />
         </button>
         <p className="min-w-0 flex-1 truncate text-center text-sm font-medium text-white/80">{sermon.series?.title ?? 'Message'}</p>
+        <ShareButton sermon={sermon} iconOnly className={tool} />
         <button type="button" onClick={() => closePlayer()} aria-label="Stop and close the player" title="Stop and close the player" className={tool}>
           <CloseGlyph className="h-6 w-6" />
         </button>
@@ -253,7 +256,7 @@ export const FullPlayer: React.FC = () => {
                 <SubtitlesGlyph />
               </button>
             )}
-            <DownloadMenu sermon={sermon} className={tool} align="center" />
+            <DownloadMenu sermon={sermon} className={tool} align="right" />
             {hasSeries && (
               <button
                 type="button"

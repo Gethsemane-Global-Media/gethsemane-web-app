@@ -28,7 +28,7 @@ export const MessageAudioCard: React.FC<{ sermon: Sermon }> = ({ sermon }) => {
 
   return (
     <div className="relative overflow-hidden bg-[#1A290D] px-5 py-6 text-white sm:px-8 sm:py-8">
-      <div className="pointer-events-none absolute inset-0 opacity-30" aria-hidden="true">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden opacity-30" aria-hidden="true">
         <Cover sermon={sermon} className="h-full w-full scale-125 blur-3xl" />
       </div>
       <div className="relative flex flex-col items-center gap-5 sm:flex-row sm:gap-8">

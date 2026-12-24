@@ -8,6 +8,7 @@ import {
   skip,
   usePlayer,
 } from '../../services/audioPlayer';
+import { isGuest } from '../../services/guest';
 import { listParts } from '../../services/series';
 import { lineAt, useSubtitles } from '../../services/subtitleService';
 import { partTitle } from '../../utils/messageCover';
@@ -45,6 +46,8 @@ export const MiniPlayer: React.FC = () => {
   const subtitlesOn = usePlayer((p) => p.subtitlesOn);
   const volume = usePlayer((p) => p.volume);
   const lines = useSubtitles(sermon);
+  // A shared sermon has no tabs or side menu beside the player.
+  const guest = isGuest();
   const spoken = usePlayer((p) => {
     const line = lines[lineAt(lines, p.position + 0.15)];
     return line && p.position <= line.end + 1 ? line.text : '';
@@ -64,7 +67,7 @@ export const MiniPlayer: React.FC = () => {
   return (
     <section aria-label="Audio player">
       {/* Phone */}
-      <div className="fixed inset-x-0 bottom-[98px] z-30 mx-auto max-w-md px-3 lg:hidden">
+      <div className={`fixed inset-x-0 z-30 mx-auto max-w-md px-3 lg:hidden ${guest ? 'bottom-[max(12px,env(safe-area-inset-bottom))]' : 'bottom-[98px]'}`}>
         <div className="relative flex items-center gap-1 rounded-[20px] bg-[#1F3010] p-2 pr-1.5 text-white shadow-lg">
           <button
             type="button"
@@ -105,7 +108,7 @@ export const MiniPlayer: React.FC = () => {
       </div>
 
       {/* Computer */}
-      <div className="fixed bottom-0 left-64 right-0 z-30 hidden border-t border-gray-200 bg-white lg:block">
+      <div className={`fixed bottom-0 right-0 z-30 hidden border-t border-gray-200 bg-white lg:block ${guest ? 'left-0' : 'left-64'}`}>
         {subtitlesOn && spoken && (
           <button
             type="button"

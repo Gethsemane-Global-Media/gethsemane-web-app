@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { getApiBaseUrl } from '../utils/apiConfig';
 import { authorizedFetch } from '../utils/authToken';
+import { needsAccount } from './guest';
 import { currentOwner } from './listeningStore';
 
 /**
@@ -106,6 +107,7 @@ const flush = async (): Promise<void> => {
 };
 
 export const setFavourite = (sermonId: number, on: boolean): void => {
+  if (needsAccount('favourite')) return;
   const before = current()[sermonId];
   update({ ...current(), [sermonId]: { on, at: Math.max(Date.now(), (before?.at ?? 0) + 1), pending: true } });
   void flush();

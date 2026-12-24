@@ -1,7 +1,5 @@
 import type { Sermon } from '../services/sermonService';
-
-/** Messages whose cover ships with the app, until Rooted keeps the covers itself. */
-const BUNDLED_COVERS = new Set([2, 10, 20, 100, 107, 108, 123, 126, 141, 145]);
+import { BUNDLED_COVERS } from './bundledCovers';
 
 /** The picture for a message, or null when it has none. */
 export const coverFor = (sermon: Pick<Sermon, 'id' | 'thumbnail_url'>): string | null =>

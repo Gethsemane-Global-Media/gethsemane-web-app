@@ -10,13 +10,17 @@ import {
   togglePlay,
 } from '../../services/audioPlayer';
 import { pullFavourites } from '../../services/favourites';
+import { isGuest } from '../../services/guest';
 import { pullProgress } from '../../services/listeningStore';
 import { FullPlayer } from './FullPlayer';
 import { MiniPlayer } from './MiniPlayer';
+import { ShareCard } from './Share';
 
-/** The player for the signed-in part of the app. Sits outside the pages, so it stays while they change. */
+/** The player for the signed-in part of the app and for a shared sermon. Sits outside the pages, so it stays while they change. */
 const Player: React.FC = () => {
   useEffect(() => {
+    // A guest has no account to bring anything in from.
+    if (isGuest()) return () => closePlayer(false);
     void pullFavourites();
     void restoreLast()
       .then(pullProgress)
@@ -51,6 +55,7 @@ const Player: React.FC = () => {
     <>
       <MiniPlayer />
       <FullPlayer />
+      <ShareCard />
     </>
   );
 };
