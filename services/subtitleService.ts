@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { keepSubtitles, localSubtitles, subtitlesAddress } from './downloads';
 import type { Sermon } from './sermonService';
+import { isTestVersion } from '../utils/testVersion';
 
 export interface SubtitleLine {
   start: number;
@@ -16,7 +17,8 @@ const fetchLines = async (sermon: Sermon): Promise<SubtitleLine[]> => {
   try {
     const response = await fetch(address);
     if (!response.ok) return [];
-    const lines: SubtitleLine[] = (await response.json()).segments ?? [];
+    const fixes = isTestVersion ? JSON.parse(localStorage.getItem('testFixes') || '{}')[sermon.id] ?? {} : {};
+    const lines: SubtitleLine[] = ((await response.json()).segments ?? []).map((line: SubtitleLine) => ({ ...line, text: fixes[line.start] ?? line.text }));
     keepSubtitles(sermon.id, lines);
     return lines;
   } catch (error) {
