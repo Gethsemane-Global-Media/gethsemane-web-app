@@ -12,7 +12,11 @@ import { isTestVersion } from './utils/testVersion';
 
 const AppContent: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth();
-  const [isTestGuest, setIsTestGuest] = useState(() => isTestVersion && localStorage.getItem('testGuest') === 'true');
+  const [isTestGuest, setIsTestGuest] = useState(() => {
+    // ?outside in the address: look at a shared sermon as someone without an account again.
+    if (isTestVersion && window.location.search === '?outside') localStorage.removeItem('testGuest');
+    return isTestVersion && localStorage.getItem('testGuest') === 'true';
+  });
   const showApp = isAuthenticated || isTestGuest;
   const code = sharedCode();
   // Where a guest with a share link has gone to register or sign in.
