@@ -14,6 +14,7 @@ const ReportForm: React.FC<{ draft: NonNullable<ReturnType<typeof useReportDraft
   const [picked, setPicked] = useState<{ line: number; words: number[] } | null>(null);
   const [note, setNote] = useState('');
   const list = useRef<HTMLOListElement>(null);
+  const letGo = useRef<() => void>(() => {});
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => event.key === 'Escape' && closeReport();
@@ -31,6 +32,7 @@ const ReportForm: React.FC<{ draft: NonNullable<ReturnType<typeof useReportDraft
     sizes.observe(box);
     [...box.children].forEach((line) => sizes.observe(line));
     const stop = () => sizes.disconnect();
+    letGo.current = stop;
     const events = ['pointerdown', 'wheel', 'touchstart', 'focusin'] as const;
     events.forEach((name) => box.addEventListener(name, stop, { once: true, passive: true }));
     return stop;
@@ -55,9 +57,10 @@ const ReportForm: React.FC<{ draft: NonNullable<ReturnType<typeof useReportDraft
   const showEarlier = () => {
     const box = list.current;
     const height = box?.scrollHeight ?? 0;
+    letGo.current();
     setFrom(Math.max(0, from - MORE));
-    // What was on screen stays where it was.
-    requestAnimationFrame(() => box && (box.scrollTop += box.scrollHeight - height));
+    // The added lines come into view, with the line that used to be first below them.
+    requestAnimationFrame(() => box && (box.scrollTop = box.scrollHeight - height - box.clientHeight + 48));
   };
 
   const shown = lines.slice(from, at + AFTER + 1);
@@ -84,7 +87,7 @@ const ReportForm: React.FC<{ draft: NonNullable<ReturnType<typeof useReportDraft
             Show earlier lines
           </button>
         )}
-        <ol ref={list} className="-mx-2 mt-1 min-h-[7rem] flex-1 overflow-y-auto overscroll-contain">
+        <ol ref={list} className="-mx-2 mt-1 min-h-[7rem] flex-1 overflow-y-auto overscroll-contain [overflow-anchor:none]">
           {shown.map((line, offset) => {
             const index = from + offset;
             return (
@@ -122,10 +125,10 @@ const ReportForm: React.FC<{ draft: NonNullable<ReturnType<typeof useReportDraft
           maxLength={1000}
           rows={2}
           onChange={(event) => setNote(event.target.value)}
-          className="mt-1.5 w-full resize-none rounded-2xl border border-gray-300 bg-white px-4 py-3 text-base text-brand-dark focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
+          className="mt-1.5 w-full shrink-0 resize-none rounded-2xl border border-gray-300 bg-white px-4 py-3 text-base text-brand-dark focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
         />
 
-        <div className="mt-4 flex gap-2">
+        <div className="mt-4 flex shrink-0 gap-2">
           <button type="button" onClick={closeReport} className={`${button} text-brand-neutral hover:bg-gray-100`}>
             Cancel
           </button>
