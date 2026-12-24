@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { getApiBaseUrl } from '../utils/apiConfig';
 import { authorizedFetch, getAuthToken } from '../utils/authToken';
 import { getPlayer, togglePlay } from './audioPlayer';
@@ -37,15 +37,27 @@ interface State {
   draft: Draft | null;
   /** Shown for a moment after a report. */
   thanks: string | null;
+  /** Whether the team takes reports now, which they choose in Rooted. Null until this device has heard. */
+  open: boolean | null;
 }
 
 const API = getApiBaseUrl();
 const KEY_PREFIX = 'gethsemane_reports:';
+const OPEN_KEY = 'gethsemane_reports_open';
 const THANKS_MS = 5000;
 /** How long a listener waits to hear whether the report has arrived. */
 const ANSWER_MS = 4000;
 
-let state: State = { draft: null, thanks: null };
+/** What this device heard last. */
+const heardLast = (): boolean | null => {
+  try {
+    return JSON.parse(localStorage.getItem(OPEN_KEY) || 'null');
+  } catch {
+    return null;
+  }
+};
+
+let state: State = { draft: null, thanks: null, open: heardLast() };
 const subscribers = new Set<() => void>();
 const set = (change: Partial<State>): void => {
   state = { ...state, ...change };
@@ -58,6 +70,37 @@ const subscribe = (notify: () => void): (() => void) => {
 
 export const useReportDraft = (): Draft | null => useSyncExternalStore(subscribe, () => state.draft);
 export const useReportThanks = (): string | null => useSyncExternalStore(subscribe, () => state.thanks);
+
+const heard = (open: boolean): void => {
+  set({ open });
+  try {
+    localStorage.setItem(OPEN_KEY, JSON.stringify(open));
+  } catch {
+    // Asked again next time.
+  }
+};
+
+const askIfOpen = async (): Promise<void> => {
+  try {
+    const response = await fetch(`${API}/subtitle-reports/status`, { cache: 'no-store', signal: AbortSignal.timeout(10000) });
+    if (response.ok) heard((await response.json()).open !== false);
+    else if (state.open === null) set({ open: true });
+  } catch {
+    // Offline: what was heard last holds, and without that a report can wait on the device.
+    if (state.open === null) set({ open: true });
+  }
+};
+
+/** True while listeners may report. Asks Rooted when Read along opens and when someone comes back to it. */
+export const useReportsOpen = (): boolean => {
+  useEffect(() => {
+    void askIfOpen();
+    const onReturn = () => document.visibilityState === 'visible' && void askIfOpen();
+    document.addEventListener('visibilitychange', onReturn);
+    return () => document.removeEventListener('visibilitychange', onReturn);
+  }, []);
+  return useSyncExternalStore(subscribe, () => state.open === true);
+};
 
 /** Opens the report over the player. The sound waits, so the listener misses nothing. */
 export const startReport = (sermon: Sermon, lines: SubtitleLine[], at: number): void => {
@@ -108,6 +151,8 @@ const deliver = async ({ sermon_id, ...report }: Report): Promise<boolean> => {
     body: JSON.stringify(report),
     signal: AbortSignal.timeout(20000),
   });
+  // Turned off in Rooted: reports from before wait on the device until it is on again.
+  if (response.status === 403 && (await response.json()).open === false) heard(false);
   return response.ok || response.status === 404 || response.status === 422;
 };
 
@@ -166,6 +211,11 @@ export const sendReport = async (sermon: Sermon, line: SubtitleLine, word: strin
   // One that is on its way already may have looked before this one was added.
   const sent = Promise.resolve(sending).then(sendReports);
   await Promise.race([sent, new Promise((done) => window.setTimeout(done, ANSWER_MS))]);
+  if (state.open === false && isWaiting(report.report_key)) {
+    drop(owner, report.report_key);
+    thank('Reporting is turned off for now, so this wasn’t sent.');
+    return;
+  }
   thank(isWaiting(report.report_key) ? 'Saved. It goes to the team once there’s a connection.' : 'Thank you. The team will check that word.');
 };
 
