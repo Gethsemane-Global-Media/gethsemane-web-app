@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { Sermon, LIBRARY_CACHE_KEY, fetchSermons, hasStreamableAudio } from './sermonService';
 import { downloadsReady, localAudio, onDownloadRemoved } from './downloads';
+import { isGuest, isOutsideShare } from './guest';
 import { SeriesPart, canPlayNow, inOrder, withGaps } from './series';
 import {
   countPlay,
@@ -256,7 +257,8 @@ const seriesOf = (sermon: Sermon, library: Sermon[]): Sermon[] =>
   sermon.series ? inOrder(library.filter((other) => other.series?.id === sermon.series!.id)) : [];
 
 const findSeries = async (sermon: Sermon): Promise<void> => {
-  if (!sermon.series) return;
+  // A guest has one message, not the series around it.
+  if (!sermon.series || isGuest()) return;
   let library: Sermon[] = [];
   try {
     library = JSON.parse(localStorage.getItem(LIBRARY_CACHE_KEY) || '[]');
@@ -405,7 +407,7 @@ const start = async (): Promise<void> => {
 
 /** Plays a message: from where the listener stopped, or from `from` seconds. */
 export const playMessage = async (sermon: Sermon, from?: number): Promise<void> => {
-  if (!hasStreamableAudio(sermon)) return;
+  if (!hasStreamableAudio(sermon) || isOutsideShare(sermon.id)) return;
   if (state.sermon?.id === sermon.id && state.status !== 'error') {
     if (from !== undefined) seek(from);
     await start();

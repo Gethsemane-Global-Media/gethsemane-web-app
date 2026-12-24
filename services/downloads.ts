@@ -3,6 +3,7 @@ import { getApiBaseUrl } from '../utils/apiConfig';
 import { audioFileName } from '../utils/audioFileName';
 import { isAppleTouch } from '../utils/device';
 import { coverFor } from '../utils/messageCover';
+import { needsAccount } from './guest';
 import { Sermon, hasStreamableAudio } from './sermonService';
 import type { SubtitleLine } from './subtitleService';
 
@@ -314,6 +315,7 @@ export const roomMissingFor = async (sermons: Sermon[]): Promise<number> => {
 };
 
 export const startDownload = async (sermon: Sermon): Promise<void> => {
+  if (needsAccount('download')) return;
   if (!canDownload(sermon)) return;
   const before = downloads[sermon.id];
   if (before && ['done', 'waiting', 'downloading'].includes(before.status)) return;
@@ -409,6 +411,7 @@ const pressLink = (href: string, name?: string): void => {
 
 /** Puts the audio in the device's own files, apart from the copy the app keeps. */
 export const saveAsFile = async (sermon: Sermon): Promise<void> => {
+  if (needsAccount('file')) return;
   const here = localAudio(sermon.id);
   if (!here) {
     if (sermon.audio_download_url) pressLink(sermon.audio_download_url);

@@ -174,6 +174,12 @@ export const HeartGlyph: React.FC<IconProps & { filled?: boolean }> = ({ classNa
   </svg>
 );
 
+export const ShareGlyph: React.FC<IconProps> = (props) => (
+  <Stroke {...props}>
+    <path d="M12 15V3.5M7.5 7.5L12 3l4.5 4.5M7.5 11H5v9.5h14V11h-2.5" />
+  </Stroke>
+);
+
 export const ChevronRightGlyph: React.FC<IconProps> = (props) => (
   <Stroke {...props}>
     <path d="M9 6l6 6-6 6" />

@@ -30,11 +30,14 @@ import {
 } from '../hooks/useServiceReminder';
 import { SermonLibraryPage } from './SermonLibraryPage';
 import { SermonDetailPage } from './SermonDetailPage';
+import { sharedCode, takeWish } from '../services/guest';
+import { downloadsReady, saveAsFile, startDownload } from '../services/downloads';
+import { setFavourite } from '../services/favourites';
 import { MessageTrackerPage } from './MessageTrackerPage';
 import { AnnouncementsPage } from './AnnouncementsPage';
 import { DiscipleshipPage } from './DiscipleshipPage';
 import { GivingPage } from './GivingPage';
-import { Sermon } from '../services/sermonService';
+import { Sermon, fetchSermon } from '../services/sermonService';
 import { MessageIcon } from './icons/MessageIcon';
 import Player from './player/Player';
 import {
@@ -230,7 +233,7 @@ const SIDEBAR_ITEMS: SidebarItem[] = [
 ];
 
 const MainApp: React.FC = () => {
-  const [currentView, setCurrentView] = useState<AppView>(viewFromHash);
+  const [currentView, setCurrentView] = useState<AppView>(() => (sharedCode() ? 'sermonDetail' : viewFromHash()));
   const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
   const [userPlans, setUserPlans] = useState<Plan[]>(() => {
     try {
@@ -503,6 +506,37 @@ const MainApp: React.FC = () => {
 
 
   const [selectedSermon, setSelectedSermon] = useState<Sermon | null>(null);
+
+  // Opened from a share link: show that sermon, and do what a guest registered for.
+  useEffect(() => {
+    const code = sharedCode();
+    if (!code) return;
+    const wish = takeWish(code);
+    // They have seen what the welcome slides would tell them.
+    localStorage.setItem('onboardingCompleted', 'true');
+    const openLibrary = () => {
+      window.history.replaceState(null, '', '/#/sermons');
+      setCurrentView('sermons');
+    };
+    if (wish === 'more') {
+      openLibrary();
+      return;
+    }
+    window.history.replaceState(null, '', '/#/sermons/detail');
+    void fetchSermon(Number.parseInt(code, 10)).then(async (sermon) => {
+      if (!sermon) {
+        openLibrary();
+        return;
+      }
+      setSelectedSermon(sermon);
+      if (wish === 'favourite') setFavourite(sermon.id, true);
+      if (wish === 'file') void saveAsFile(sermon);
+      if (wish === 'download') {
+        await downloadsReady;
+        void startDownload(sermon);
+      }
+    });
+  }, []);
 
   const renderContent = () => {
     switch (currentView) {

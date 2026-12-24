@@ -109,6 +109,18 @@ export const fetchSermons = async (params: {
   }
 };
 
+/** One message, or the copy saved on this device while Rooted can't be reached. */
+export const fetchSermon = async (id: number): Promise<Sermon | null> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/sermons/${id}`, { headers: { Accept: 'application/json' } });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(`Failed to load the message: ${response.status}`);
+    return await response.json();
+  } catch {
+    return (await fetchSermons({})).data.find((sermon) => sermon.id === id) ?? null;
+  }
+};
+
 export const fetchSermonSeries = async (): Promise<SermonSeries[]> => {
   try {
     const response = await fetch(`${API_BASE_URL}/sermons/series`);

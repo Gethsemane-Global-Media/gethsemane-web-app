@@ -22,6 +22,7 @@ import { Cover } from './Cover';
 import { DownloadMenu } from './Download';
 import { HeartButton } from './Heart';
 import { SeekBar } from './SeekBar';
+import { ShareButton } from './Share';
 import { SubtitlesPanel } from './Subtitles';
 import { CheckGlyph, ChevronDownGlyph, CloseGlyph, ListGlyph, SubtitlesGlyph } from './icons';
 
@@ -176,6 +177,7 @@ export const FullPlayer: React.FC = () => {
           <ChevronDownGlyph className="h-7 w-7" />
         </button>
         <p className="min-w-0 flex-1 truncate text-center text-sm font-medium text-white/80">{sermon.series?.title ?? 'Message'}</p>
+        <ShareButton sermon={sermon} iconOnly className={tool} />
         <button type="button" onClick={() => closePlayer()} aria-label="Stop and close the player" title="Stop and close the player" className={tool}>
           <CloseGlyph className="h-6 w-6" />
         </button>

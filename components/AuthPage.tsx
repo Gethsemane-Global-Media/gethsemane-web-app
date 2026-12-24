@@ -12,17 +12,22 @@ import ForgotPasswordSentScreen from './ForgotPasswordSentScreen';
 
 interface AuthPageProps {
   onLoginSuccess: () => void;
+  initialView?: AuthView;
+  /** Where Back leads from the first screens, when people came from a shared sermon. */
+  onLeave?: () => void;
 }
 
-const AuthPage: React.FC<AuthPageProps> = ({ onLoginSuccess }) => {
-  const [view, setView] = useState<AuthView>(AuthView.SIGN_IN);
+const AuthPage: React.FC<AuthPageProps> = ({ onLoginSuccess, initialView = AuthView.SIGN_IN, onLeave }) => {
+  const [view, setView] = useState<AuthView>(initialView);
 
   const navigateTo = useCallback((newView: AuthView) => {
     setView(newView);
   }, []);
 
   const handleBack = () => {
-    if (view === AuthView.SIGN_UP_EMAIL) {
+    if (onLeave && (view === AuthView.SIGN_IN || view === AuthView.SIGN_UP)) {
+      onLeave();
+    } else if (view === AuthView.SIGN_UP_EMAIL) {
       navigateTo(AuthView.SIGN_UP);
     } else if (view === AuthView.SIGN_IN_EMAIL) {
       navigateTo(AuthView.SIGN_IN);
@@ -84,7 +89,7 @@ const AuthPage: React.FC<AuthPageProps> = ({ onLoginSuccess }) => {
     }
   };
 
-  const showBackButton = ![
+  const showBackButton = (onLeave && view === AuthView.SIGN_IN) || ![
     AuthView.SIGN_IN,
     AuthView.SUCCESS,
     AuthView.FORGOT_PASSWORD_SENT,
