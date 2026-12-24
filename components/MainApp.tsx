@@ -512,6 +512,7 @@ const MainApp: React.FC = () => {
     const code = sharedCode();
     if (!code) return;
     const wish = takeWish(code);
+    document.title = 'Gethsemane';
     // They have seen what the welcome slides would tell them.
     localStorage.setItem('onboardingCompleted', 'true');
     const openLibrary = () => {
