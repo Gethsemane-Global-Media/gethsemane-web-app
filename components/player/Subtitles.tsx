@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { seek, usePlayer } from '../../services/audioPlayer';
-import { startReport, useReportThanks } from '../../services/reports';
+import { startReport, useReportsOpen, useReportThanks } from '../../services/reports';
 import type { Sermon } from '../../services/sermonService';
 import { SubtitleLine, lineAt } from '../../services/subtitleService';
 import { clock } from '../../utils/time';
@@ -15,6 +15,7 @@ export const SubtitlesPanel: React.FC<{ sermon: Sermon; lines: SubtitleLine[]; c
   const [following, setFollowing] = useState(true);
   const first = useRef(true);
   const thanks = useReportThanks();
+  const reportsOpen = useReportsOpen();
 
   useEffect(() => {
     if (!following || !box.current) return;
@@ -82,15 +83,17 @@ export const SubtitlesPanel: React.FC<{ sermon: Sermon; lines: SubtitleLine[]; c
                 Back to now
               </button>
             )}
-            <button
-              type="button"
-              aria-label="Report a wrong word"
-              onClick={() => startReport(sermon, lines, lineInMind())}
-              className={`${pill} bg-[#2C4217] text-white hover:bg-[#38531E]`}
-            >
-              <FlagGlyph className="h-4 w-4" />
-              Wrong word?
-            </button>
+            {reportsOpen && (
+              <button
+                type="button"
+                aria-label="Report a wrong word"
+                onClick={() => startReport(sermon, lines, lineInMind())}
+                className={`${pill} bg-[#2C4217] text-white hover:bg-[#38531E]`}
+              >
+                <FlagGlyph className="h-4 w-4" />
+                Wrong word?
+              </button>
+            )}
           </>
         )}
       </div>
