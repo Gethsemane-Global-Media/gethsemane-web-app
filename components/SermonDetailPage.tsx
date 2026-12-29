@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Sermon, displayDuration, hasStreamableAudio } from '../services/sermonService';
-import { pause } from '../services/audioPlayer';
+import { Sermon, displayDuration, fetchSermon, hasStreamableAudio } from '../services/sermonService';
+import { pause, playMessage } from '../services/audioPlayer';
 import { isGuest } from '../services/guest';
 import { playedLabel, setPlayed, useListeningRecord } from '../services/listeningStore';
 import { getYouTubeEmbedUrl, getYouTubeVideoId } from '../utils/mediaUtils';
 import { formatDisplayDate } from '../utils/dateUtils';
+import { clock } from '../utils/time';
 import { HeartButton } from './player/Heart';
 import { MessageAudioCard } from './player/MessageAudioCard';
 import { ShareButton } from './player/Share';
@@ -16,15 +17,68 @@ interface Props {
   children?: React.ReactNode;
 }
 
+type StudyTab = 'notes' | 'chapters' | 'qa';
+
+/** Renders inline **bold** and *italic* Markdown safely as React nodes. */
+const renderInlineMarkdown = (text: string): React.ReactNode => {
+  const tokens = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+  return tokens.map((token, i) => {
+    if (token.startsWith('**') && token.endsWith('**') && token.length > 4) {
+      return (
+        <strong key={i} className="font-bold text-brand-dark">
+          {token.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (token.startsWith('*') && token.endsWith('*') && token.length > 2) {
+      return (
+        <em key={i} className="italic">
+          {token.slice(1, -1)}
+        </em>
+      );
+    }
+    return <React.Fragment key={i}>{token}</React.Fragment>;
+  });
+};
+
 export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack, children }) => {
   const guest = isGuest();
-  const hasPlayableVideo = Boolean(sermon.youtube_video_url && getYouTubeVideoId(sermon.youtube_video_url));
-  const embedUrl = getYouTubeEmbedUrl(sermon.youtube_video_url);
-  const canStream = hasStreamableAudio(sermon);
+  const [detail, setDetail] = useState<Sermon>(sermon);
+  const [loadingStudy, setLoadingStudy] = useState(false);
+  const [studyTab, setStudyTab] = useState<StudyTab>('notes');
+
+  useEffect(() => {
+    setDetail(sermon);
+    setStudyTab('notes');
+
+    // The library list hides study_notes, sections and answers; fetch full sermon detail for signed-in listeners.
+    if (guest) return;
+    if (sermon.study_notes || (sermon.sections && sermon.sections.length > 0)) return;
+
+    let active = true;
+    setLoadingStudy(true);
+    fetchSermon(sermon.id)
+      .then((full) => {
+        if (active && full) {
+          setDetail((prev) => ({ ...prev, ...full }));
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingStudy(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [sermon, guest]);
+
+  const hasPlayableVideo = Boolean(detail.youtube_video_url && getYouTubeVideoId(detail.youtube_video_url));
+  const embedUrl = getYouTubeEmbedUrl(detail.youtube_video_url);
+  const canStream = hasStreamableAudio(detail);
   // Audio we can play in the app comes first; otherwise open on the video when there is one.
   const [activeTab, setActiveTab] = useState<'video' | 'audio'>(canStream || !hasPlayableVideo ? 'audio' : 'video');
 
-  const record = useListeningRecord(sermon.id);
+  const record = useListeningRecord(detail.id);
   const isCompleted = record.played;
   const label = playedLabel(record);
 
@@ -33,12 +87,44 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack, chil
     if (activeTab === 'video') pause();
   }, [activeTab]);
 
-  const handleToggleListened = () => void setPlayed(sermon.id, !isCompleted);
+  const handleToggleListened = () => void setPlayed(detail.id, !isCompleted);
 
-  const renderMarkdownNotes = (notes?: string) => {
+  const jumpToAudio = (seconds: number) => {
+    if (!canStream) return;
+    setActiveTab('audio');
+    void playMessage(detail, Math.max(0, Math.floor(seconds)));
+  };
+
+  const studySections = detail.sections ?? [];
+  const studyTeaches = detail.teaches ?? [];
+  const studyAnswers = detail.answers ?? [];
+  const studyRefs = detail.scripture_references ?? [];
+  const studyTopics = detail.topics ?? [];
+  const rawNotesMarkdown = detail.study_notes || detail.sermon_notes || '';
+  // Avoid repeating the summary paragraph if study_notes starts with an identical "## Summary" section.
+  const notesMarkdown = (() => {
+    if (!rawNotesMarkdown || !detail.summary) return rawNotesMarkdown;
+    const match = rawNotesMarkdown.match(/^##\s+Summary\s*\r?\n+([\s\S]*?)(?=\r?\n+##\s+|$)/i);
+    if (!match) return rawNotesMarkdown;
+    const normA = match[1].trim().replace(/\s+/g, ' ').toLowerCase();
+    const normB = detail.summary.trim().replace(/\s+/g, ' ').toLowerCase();
+    if (normA === normB || normA.startsWith(normB.slice(0, 80))) {
+      return rawNotesMarkdown.slice(match[0].length).trimStart();
+    }
+    return rawNotesMarkdown;
+  })();
+  const hasPublishedStudy = Boolean(
+    detail.study_notes ||
+      detail.summary ||
+      studySections.length > 0 ||
+      studyTeaches.length > 0 ||
+      studyAnswers.length > 0
+  );
+
+  const renderMarkdownNotes = (notes?: string | null) => {
     if (!notes) {
       return (
-        <div className="py-4 text-center text-[11px] text-brand-secondary italic">
+        <div className="py-4 text-center text-xs text-brand-secondary italic">
           No scriptural notes recorded for this ministration.
         </div>
       );
@@ -46,29 +132,29 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack, chil
 
     const lines = notes.split('\n');
     return (
-      <div className="space-y-2 text-[11.5px] leading-relaxed text-brand-dark">
+      <div className="space-y-2 text-[13px] leading-relaxed text-brand-dark">
         {lines.map((line, idx) => {
           const trimmed = line.trim();
           if (!trimmed) return <div key={idx} className="h-1" />;
 
           if (trimmed.startsWith('### ')) {
             return (
-              <h4 key={idx} className="text-xs font-bold text-brand-dark pt-1.5 pb-0.5 border-b border-gray-100">
-                {trimmed.replace('### ', '')}
+              <h4 key={idx} className="text-[13px] font-bold text-brand-dark pt-2 pb-0.5 border-b border-gray-100">
+                {renderInlineMarkdown(trimmed.replace('### ', ''))}
               </h4>
             );
           }
           if (trimmed.startsWith('## ')) {
             return (
-              <h3 key={idx} className="text-sm font-extrabold text-brand-dark pt-2 pb-0.5 border-b border-gray-200">
-                {trimmed.replace('## ', '')}
+              <h3 key={idx} className="text-sm font-extrabold text-brand-dark pt-3 pb-1 border-b border-gray-200">
+                {renderInlineMarkdown(trimmed.replace('## ', ''))}
               </h3>
             );
           }
           if (trimmed.startsWith('# ')) {
             return (
               <h2 key={idx} className="text-base font-black text-brand-dark pt-2 pb-0.5">
-                {trimmed.replace('# ', '')}
+                {renderInlineMarkdown(trimmed.replace('# ', ''))}
               </h2>
             );
           }
@@ -76,24 +162,33 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack, chil
             return (
               <blockquote
                 key={idx}
-                className="border-l-2 border-brand-green pl-2.5 py-1 bg-brand-green/5 rounded-r-lg text-brand-dark font-serif italic text-[11px]"
+                className="border-l-2 border-brand-green pl-3 py-1.5 bg-brand-green/5 rounded-r-lg text-brand-dark font-serif italic text-[12.5px]"
               >
-                {trimmed.replace('> ', '')}
+                {renderInlineMarkdown(trimmed.replace('> ', ''))}
               </blockquote>
             );
           }
           if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
             return (
-              <div key={idx} className="flex items-start gap-1.5 ml-0.5 text-[11px]">
+              <div key={idx} className="flex items-start gap-2 ml-0.5 text-[12.5px] text-brand-dark/90">
                 <span className="text-brand-green font-bold shrink-0">•</span>
-                <span>{trimmed.substring(2)}</span>
+                <span>{renderInlineMarkdown(trimmed.substring(2))}</span>
+              </div>
+            );
+          }
+          const numbered = trimmed.match(/^(\d+)\.\s+(.*)$/);
+          if (numbered) {
+            return (
+              <div key={idx} className="flex items-start gap-2 ml-0.5 text-[12.5px] text-brand-dark/90">
+                <span className="text-brand-green font-bold shrink-0 tabular-nums">{numbered[1]}.</span>
+                <span>{renderInlineMarkdown(numbered[2])}</span>
               </div>
             );
           }
 
           return (
-            <p key={idx} className="text-[11px] text-brand-secondary">
-              {trimmed}
+            <p key={idx} className="text-[12.5px] text-brand-secondary leading-relaxed">
+              {renderInlineMarkdown(trimmed)}
             </p>
           );
         })}
@@ -116,10 +211,10 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack, chil
         </button>
 
         <div className="min-w-0 flex-1 truncate px-2 text-center text-xs font-bold text-brand-dark lg:text-base">
-          {sermon.title}
+          {detail.title}
         </div>
 
-        <HeartButton sermon={sermon} className="-my-2 mr-1 text-brand-primary hover:bg-brand-nav-active-bg" />
+        <HeartButton sermon={detail} className="-my-2 mr-1 text-brand-primary hover:bg-brand-nav-active-bg" />
         {!guest && (
           <button
             onClick={handleToggleListened}
@@ -147,40 +242,40 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack, chil
 
       <div className="mx-auto max-w-2xl px-3.5 sm:px-5 pt-3 space-y-3 lg:max-w-none lg:px-0 lg:pt-6 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-6 lg:items-start">
         {/* Compact Media Player Card */}
-        <div className="overflow-hidden rounded-2xl bg-white border border-gray-200/90 shadow-2xs lg:row-span-2">
+        <div className={`overflow-hidden rounded-2xl bg-white border border-gray-200/90 shadow-2xs ${guest ? 'lg:row-span-2' : ''}`}>
           {/* Compact Media Selector Tabs */}
           {hasPlayableVideo && (
-          <div className="flex border-b border-gray-100 p-1.5 gap-1.5 bg-gray-50/60">
-            <button
-              onClick={() => setActiveTab('video')}
-              className={`flex-1 py-1.5 rounded-xl text-[11px] font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                activeTab === 'video'
-                  ? 'bg-rose-600 text-white shadow-2xs'
-                  : 'bg-white text-brand-secondary hover:text-brand-dark border border-gray-200/60'
-              }`}
-            >
-              <svg className="w-3 h-3 fill-current" viewBox="0 0 24 24">
-                <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
-              </svg>
-              <span>YouTube Video</span>
-            </button>
-
-            {(sermon.has_audio || canStream || sermon.telegram_audio_url) && (
+            <div className="flex border-b border-gray-100 p-1.5 gap-1.5 bg-gray-50/60">
               <button
-                onClick={() => setActiveTab('audio')}
+                onClick={() => setActiveTab('video')}
                 className={`flex-1 py-1.5 rounded-xl text-[11px] font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                  activeTab === 'audio'
-                    ? 'bg-brand-dark text-white shadow-2xs'
+                  activeTab === 'video'
+                    ? 'bg-rose-600 text-white shadow-2xs'
                     : 'bg-white text-brand-secondary hover:text-brand-dark border border-gray-200/60'
                 }`}
               >
-                <svg className="w-3 h-3 fill-none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
+                <svg className="w-3 h-3 fill-current" viewBox="0 0 24 24">
+                  <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
                 </svg>
-                <span>Audio Stream</span>
+                <span>YouTube Video</span>
               </button>
-            )}
-          </div>
+
+              {(detail.has_audio || canStream || detail.telegram_audio_url) && (
+                <button
+                  onClick={() => setActiveTab('audio')}
+                  className={`flex-1 py-1.5 rounded-xl text-[11px] font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                    activeTab === 'audio'
+                      ? 'bg-brand-dark text-white shadow-2xs'
+                      : 'bg-white text-brand-secondary hover:text-brand-dark border border-gray-200/60'
+                  }`}
+                >
+                  <svg className="w-3 h-3 fill-none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
+                  </svg>
+                  <span>Audio Stream</span>
+                </button>
+              )}
+            </div>
           )}
 
           {/* Player Viewport */}
@@ -189,14 +284,14 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack, chil
               <div className="relative aspect-video w-full">
                 <iframe
                   src={embedUrl}
-                  title={sermon.title}
+                  title={detail.title}
                   className="w-full h-full border-0"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   allowFullScreen
                 />
               </div>
             ) : canStream ? (
-              <MessageAudioCard sermon={sermon} />
+              <MessageAudioCard sermon={detail} />
             ) : (
               <div className="p-5 text-center space-y-3 bg-gradient-to-b from-neutral-900 to-neutral-950 text-white">
                 <div className="w-12 h-12 mx-auto rounded-full bg-brand-green/20 border border-brand-green/30 flex items-center justify-center text-brand-green">
@@ -207,13 +302,13 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack, chil
 
                 <div>
                   <h4 className="text-xs font-bold text-white">Apostolic Audio Ministration</h4>
-                  <p className="text-[10.5px] text-neutral-400 mt-0.5">Duration: {displayDuration(sermon) || 'Full Ministration'}</p>
+                  <p className="text-[10.5px] text-neutral-400 mt-0.5">Duration: {displayDuration(detail) || 'Full Ministration'}</p>
                 </div>
 
-                {sermon.telegram_audio_url && (
+                {detail.telegram_audio_url && (
                   <div className="pt-1">
                     <a
-                      href={sermon.telegram_audio_url}
+                      href={detail.telegram_audio_url}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-green hover:bg-emerald-600 text-white font-bold text-[11px] shadow-xs transition-all cursor-pointer"
@@ -235,11 +330,11 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack, chil
           <div className="flex flex-wrap items-center justify-between gap-1.5">
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="rounded-full bg-brand-green/10 px-2 py-0.5 text-[10px] font-extrabold text-brand-green">
-                {sermon.service_type}
+                {detail.service_type}
               </span>
-              {sermon.series && (
+              {detail.series && (
                 <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">
-                  {sermon.series.title} {sermon.series_part ? `(${sermon.series_part})` : ''}
+                  {detail.series.title} {detail.series_part ? `(${detail.series_part})` : ''}
                 </span>
               )}
             </div>
@@ -253,34 +348,220 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack, chil
 
           <div className="flex items-start justify-between gap-3">
             <h1 className="min-w-0 pt-1.5 text-base sm:text-lg font-black text-brand-dark leading-tight">
-              {sermon.title}
+              {detail.title}
             </h1>
             <ShareButton
-              sermon={sermon}
+              sermon={detail}
               className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-brand-nav-active-bg px-4 text-sm font-semibold text-brand-primary transition-transform active:scale-95 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary"
             />
           </div>
 
           <div className="flex items-center gap-2 text-[11px] text-brand-secondary pt-1 border-t border-gray-100">
-            <span>Ministered by <strong className="text-brand-dark font-bold">{sermon.speaker}</strong></span>
+            <span>Ministered by <strong className="text-brand-dark font-bold">{detail.speaker}</strong></span>
             <span>•</span>
-            <span>{formatDisplayDate(sermon.date_preached) || `${sermon.month || ''} ${sermon.year || ''}`}</span>
+            <span>{formatDisplayDate(detail.date_preached) || `${detail.month || ''} ${detail.year || ''}`}</span>
           </div>
+
+          {!guest && studyTopics.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 pt-2 border-t border-gray-100">
+              {studyTopics.map((topic) => (
+                <span
+                  key={topic}
+                  className="rounded-full bg-gray-100 px-2.5 py-0.5 text-[10.5px] font-medium text-brand-secondary"
+                >
+                  #{topic}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Compact Scripture Notes & Markdown Card */}
+        {/* Study Notes, Chapters & Q&A Card */}
         {guest ? children : (
-          <div className="rounded-2xl bg-white p-3.5 sm:p-4 border border-gray-200/90 shadow-2xs space-y-2">
-            <div className="flex items-center justify-between pb-1.5 border-b border-gray-100">
-              <div className="flex items-center gap-1.5">
-                <svg className="w-3.5 h-3.5 text-brand-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="rounded-2xl bg-white p-4 sm:p-5 border border-gray-200/90 shadow-2xs space-y-4 lg:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-gray-100">
+              <div className="flex items-center gap-2">
+                <svg className="w-4 h-4 text-brand-green shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
                 </svg>
-                <h3 className="text-xs font-bold text-brand-dark">Apostolic Notes & Scripture Anchors</h3>
+                <h3 className="text-sm font-bold text-brand-dark">Study Notes &amp; Scripture Guide</h3>
               </div>
+
+              {hasPublishedStudy && (studySections.length > 0 || studyAnswers.length > 0) && (
+                <div className="flex items-center gap-1 rounded-xl bg-gray-100 p-1">
+                  <button
+                    type="button"
+                    onClick={() => setStudyTab('notes')}
+                    className={`rounded-lg px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
+                      studyTab === 'notes'
+                        ? 'bg-white text-brand-dark shadow-2xs'
+                        : 'text-brand-secondary hover:text-brand-dark'
+                    }`}
+                  >
+                    Notes
+                  </button>
+                  {studySections.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setStudyTab('chapters')}
+                      className={`rounded-lg px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
+                        studyTab === 'chapters'
+                          ? 'bg-white text-brand-dark shadow-2xs'
+                          : 'text-brand-secondary hover:text-brand-dark'
+                      }`}
+                    >
+                      Chapters ({studySections.length})
+                    </button>
+                  )}
+                  {studyAnswers.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setStudyTab('qa')}
+                      className={`rounded-lg px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
+                        studyTab === 'qa'
+                          ? 'bg-white text-brand-dark shadow-2xs'
+                          : 'text-brand-secondary hover:text-brand-dark'
+                      }`}
+                    >
+                      Q&amp;A ({studyAnswers.length})
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
-            {renderMarkdownNotes(sermon.sermon_notes)}
+            {loadingStudy && !hasPublishedStudy && !notesMarkdown ? (
+              <div className="py-6 text-center text-xs text-brand-secondary">
+                Loading study notes…
+              </div>
+            ) : studyTab === 'chapters' && studySections.length > 0 ? (
+              <div className="space-y-2.5 max-w-4xl">
+                {studySections.map((sec, idx) => {
+                  const hasTime = typeof sec.start_seconds === 'number' && sec.start_seconds >= 0;
+                  return (
+                    <div
+                      key={`${sec.title}-${idx}`}
+                      className="rounded-xl border border-gray-100 bg-gray-50/60 p-3.5 transition-colors hover:border-brand-green/30"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h4 className="text-[13px] font-bold text-brand-dark">{sec.title}</h4>
+                        {hasTime && (
+                          canStream ? (
+                            <button
+                              type="button"
+                              onClick={() => jumpToAudio(sec.start_seconds!)}
+                              className="inline-flex items-center gap-1 rounded-full bg-brand-green/10 px-2.5 py-1 text-[11px] font-bold tabular-nums text-brand-green hover:bg-brand-green hover:text-white transition-colors cursor-pointer"
+                            >
+                              <svg className="w-3 h-3 fill-current" viewBox="0 0 20 20">
+                                <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
+                              </svg>
+                              <span>{clock(sec.start_seconds!)}</span>
+                            </button>
+                          ) : (
+                            <span className="rounded-full bg-gray-200/80 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-brand-secondary">
+                              {clock(sec.start_seconds!)}
+                            </span>
+                          )
+                        )}
+                      </div>
+                      {sec.summary && (
+                        <p className="mt-1.5 text-[12.5px] leading-relaxed text-brand-secondary">
+                          {sec.summary}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : studyTab === 'qa' && studyAnswers.length > 0 ? (
+              <div className="space-y-3 max-w-4xl">
+                {studyAnswers.map((item, idx) => {
+                  const hasTime = typeof item.start_seconds === 'number' && item.start_seconds >= 0;
+                  return (
+                    <div
+                      key={`${item.question}-${idx}`}
+                      className="rounded-xl border border-gray-100 bg-gray-50/60 p-3.5 space-y-2"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <h4 className="text-[13px] font-bold text-brand-dark leading-snug">
+                          {item.question}
+                        </h4>
+                        {hasTime && canStream && (
+                          <button
+                            type="button"
+                            onClick={() => jumpToAudio(item.start_seconds!)}
+                            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-green/10 px-2.5 py-1 text-[11px] font-bold tabular-nums text-brand-green hover:bg-brand-green hover:text-white transition-colors cursor-pointer"
+                          >
+                            <svg className="w-3 h-3 fill-current" viewBox="0 0 20 20">
+                              <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
+                            </svg>
+                            <span>Listen · {clock(item.start_seconds!)}</span>
+                          </button>
+                        )}
+                      </div>
+                      <p className="text-[12.5px] leading-relaxed text-brand-secondary">
+                        {item.answer}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="space-y-4 max-w-4xl">
+                {detail.summary && (
+                  <div className="rounded-xl bg-brand-green/5 border border-brand-green/15 p-3.5">
+                    <h4 className="text-[11px] font-extrabold uppercase tracking-wide text-brand-green mb-1">
+                      Summary
+                    </h4>
+                    <p className="text-[13px] leading-relaxed text-brand-dark">
+                      {detail.summary}
+                    </p>
+                  </div>
+                )}
+
+                {studyTeaches.length > 0 && (
+                  <div className="space-y-1.5">
+                    <h4 className="text-xs font-extrabold uppercase tracking-wide text-brand-dark/70">
+                      What This Message Teaches
+                    </h4>
+                    <ul className="space-y-1.5">
+                      {studyTeaches.map((point, idx) => (
+                        <li key={idx} className="flex items-start gap-2 text-[12.5px] leading-relaxed text-brand-dark/90">
+                          <span className="mt-0.5 text-brand-green font-bold shrink-0">✓</span>
+                          <span>{point}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {studyRefs.length > 0 && (
+                  <div className="space-y-1.5">
+                    <h4 className="text-xs font-extrabold uppercase tracking-wide text-brand-dark/70">
+                      Scripture References
+                    </h4>
+                    <div className="flex flex-wrap gap-1.5">
+                      {studyRefs.map((ref) => (
+                        <span
+                          key={ref}
+                          className="rounded-lg bg-emerald-50 border border-emerald-200/70 px-2.5 py-0.5 text-[11.5px] font-semibold text-emerald-900"
+                        >
+                          {ref}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {notesMarkdown ? (
+                  <div className="pt-2 border-t border-gray-100">
+                    {renderMarkdownNotes(notesMarkdown)}
+                  </div>
+                ) : !hasPublishedStudy ? (
+                  renderMarkdownNotes(null)
+                ) : null}
+              </div>
+            )}
           </div>
         )}
       </div>

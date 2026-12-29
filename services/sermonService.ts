@@ -7,6 +7,19 @@ const API_BASE_URL = getApiBaseUrl();
 export const LIBRARY_CACHE_KEY = 'rooted_sermons_library_cache';
 export const SERIES_CACHE_KEY = 'rooted_sermon_series_cache';
 
+export interface SermonSection {
+  title: string;
+  start_seconds?: number | null;
+  end_seconds?: number | null;
+  summary?: string | null;
+}
+
+export interface SermonAnswer {
+  question: string;
+  answer: string;
+  start_seconds?: number | null;
+}
+
 export interface Sermon {
   id: number;
   title: string;
@@ -33,7 +46,17 @@ export interface Sermon {
   subtitle?: string | null;
   sub_part?: string | null;
   thumbnail_url?: string;
-  sermon_notes?: string;
+  sermon_notes?: string | null;
+  /** Published study content from Rooted (hidden by API until study_status === 'published'). */
+  study_status?: 'none' | 'draft' | 'published';
+  summary?: string | null;
+  study_notes?: string | null;
+  sections?: SermonSection[] | null;
+  teaches?: string[] | null;
+  questions_answered?: string[] | null;
+  answers?: SermonAnswer[] | null;
+  scripture_references?: string[] | null;
+  topics?: string[] | null;
   has_video: boolean;
   has_audio: boolean;
   sermon_series_id?: number | null;
