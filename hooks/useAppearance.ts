@@ -3,9 +3,9 @@ import { storedValue } from '../utils/storedValue';
 
 export type Appearance = 'light' | 'dark' | 'device';
 
-/** Light, dark, or whatever the phone or computer is set to. */
+/** Light until someone picks dark, or whatever the phone or computer is set to. index.html reads it too. */
 export const appearance = storedValue<Appearance>('gethsemane-appearance', (saved) =>
-  saved === 'light' || saved === 'dark' ? saved : 'device'
+  saved === 'dark' || saved === 'device' ? saved : 'light'
 );
 
 const deviceIsDark = window.matchMedia('(prefers-color-scheme: dark)');

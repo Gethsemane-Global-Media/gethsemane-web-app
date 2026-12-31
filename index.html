@@ -15,7 +15,7 @@
       // Before the first paint, so a dark app never flashes white. hooks/useAppearance.ts does the rest.
       try {
         const saved = JSON.parse(localStorage.getItem('gethsemane-appearance'));
-        const dark = saved === 'dark' || (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        const dark = saved === 'dark' || (saved === 'device' && matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.classList.toggle('dark', dark);
       } catch {}
     </script>
