@@ -18,3 +18,8 @@ View your app in AI Studio: https://ai.studio/apps/drive/1WQHQqIos2hINwE9ytseC70
 2. Set the `OPENROUTER_API_KEY` in [.env.local](.env.local) to your OpenRouter API key
 3. Run the app:
    `npm run dev`
+
+## Android app download notes
+
+- I force-pushed a shared branch. If a teammate pulled commit `656ae53`, they should reset their local `main` to the new remote `main` (`git fetch` then `git reset --hard gethsemane-global/main`).
+- Redeploy the web app so the download button uses the new GitHub Releases link.
