@@ -15,6 +15,7 @@ import PlanDetailPage from './PlanDetailPage';
 import CalendarPage from './CalendarPage';
 import { Plan, PlanReadingSession } from '../types';
 import { themeVariables } from '../data/readerThemes';
+import { useIsDark } from '../hooks/useAppearance';
 import { useReaderTheme } from '../hooks/useReader';
 import {
   applyPlanDraft,
@@ -211,6 +212,7 @@ const MainApp: React.FC = () => {
   const [serviceReminderSettings, setServiceReminderSettings] = useState(getStoredServiceReminderSettings);
   const { user } = useAuth();
   const readerTheme = useReaderTheme();
+  const isAppDark = useIsDark();
   const visiblePlans = useMemo(() => userPlans.filter(plan => !plan.removed), [userPlans]);
   const userId = user?.userId ?? user?.id;
   const plansLoadedRef = useRef(false);
@@ -753,7 +755,7 @@ const MainApp: React.FC = () => {
     currentView === 'home'
       ? 'lg:max-w-[1600px]'
       : currentView === 'bible'
-        ? 'lg:max-w-5xl'
+        ? 'lg:max-w-6xl'
         : currentView === 'readingCompleted'
           ? 'lg:max-w-3xl'
           : 'lg:max-w-[1400px]';
@@ -764,7 +766,7 @@ const MainApp: React.FC = () => {
 
   return (
     <div
-      style={{ ...themeVariables(readerTheme), ...(!isBible && { colorScheme: 'light' }) }}
+      style={{ ...themeVariables(readerTheme), ...(!isBible && { colorScheme: isAppDark ? 'dark' : 'light' }) }}
       className={`${isBible ? 'bg-reader-bg' : 'bg-brand-bg'} min-h-screen max-w-md mx-auto flex flex-col lg:max-w-none lg:mx-0 lg:pl-64`}
     >
       <aside
@@ -779,7 +781,7 @@ const MainApp: React.FC = () => {
           <img
             src="/images/logos/gkni-logo.png"
             alt="Gethsemane Kingdom Network Int'l"
-            className="w-44 h-44 max-w-none object-contain"
+            className="brand-logo w-44 h-44 max-w-none object-contain"
           />
         </button>
 

@@ -22,7 +22,7 @@ import { CloseGlyph, ExpandGlyph, NotesGlyph, SkipGlyph, SubtitlesGlyph, VolumeG
 const Progress: React.FC = () => {
   const percent = usePlayer((p) => (p.duration ? Math.round((p.position / p.duration) * 1000) / 10 : 0));
   return (
-    <span className="absolute inset-x-3 bottom-0 h-[3px] overflow-hidden rounded-full bg-white/15" aria-hidden="true">
+    <span className="absolute inset-x-3 bottom-0 h-[3px] overflow-hidden rounded-full bg-brand-white/15" aria-hidden="true">
       <span className="block h-full rounded-full bg-[#B9DB9D]" style={{ width: `${percent}%` }} />
     </span>
   );
@@ -180,8 +180,8 @@ export const MiniPlayer: React.FC<{ onOpenNotes?: (sermon: Sermon) => void }> = 
                 className="player-range w-20"
                 style={
                   {
-                    '--range-fill': '#3F7800',
-                    '--range-track': `linear-gradient(to right, #3F7800 ${volume * 100}%, #E3E8DD ${volume * 100}%)`,
+                    '--range-fill': 'rgb(var(--line-green))',
+                    '--range-track': `linear-gradient(to right, rgb(var(--line-green)) ${volume * 100}%, rgb(var(--bg-gray-200)) ${volume * 100}%)`,
                   } as React.CSSProperties
                 }
               />

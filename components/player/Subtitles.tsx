@@ -63,7 +63,7 @@ export const SubtitlesPanel: React.FC<{ sermon: Sermon; lines: SubtitleLine[]; c
                 seek(line.start);
                 setFollowing(true);
               }}
-              className={`block w-full rounded-xl px-2 py-2 text-left text-[19px] font-semibold leading-snug transition-colors duration-300 hover:bg-white/5 lg:text-[22px] ${
+              className={`block w-full rounded-xl px-2 py-2 text-left text-[19px] font-semibold leading-snug transition-colors duration-300 hover:bg-brand-white/5 lg:text-[22px] ${
                 spoken ? 'text-white' : index < current ? 'text-white/45' : 'text-white/60'
               }`}
             >

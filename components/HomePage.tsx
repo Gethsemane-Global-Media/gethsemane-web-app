@@ -229,7 +229,7 @@ const HomePage: React.FC<HomePageProps> = ({
     <section className="mt-10">
       <h3 className="text-2xl font-bold text-brand-dark">Excerpts</h3>
       <div 
-        className="relative mt-4 bg-[#E8EDE3] rounded-2xl min-h-[96px] overflow-hidden"
+        className="relative mt-4 bg-brand-soft rounded-2xl min-h-[96px] overflow-hidden"
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}

@@ -2,17 +2,20 @@ import { READER_THEMES, ReaderTheme } from '../data/readerThemes';
 import { BIBLE_VERSIONS } from '../data/bibleVersions';
 import { Bookmark, Highlight, HighlightColor, Note } from '../types';
 import { DEFAULT_WORDS_PER_MINUTE } from '../utils/planSchedule';
+import { useIsDark } from './useAppearance';
 import { storedValue } from '../utils/storedValue';
 
 const asList = <T,>(saved: unknown): T[] => (Array.isArray(saved) ? (saved as T[]) : []);
 type Place = Pick<Bookmark, 'book' | 'chapter' | 'verse'>;
 const samePlace = (a: Place, b: Place) => a.book === b.book && a.chapter === b.chapter && a.verse === b.verse;
 
-export const readerThemeId = storedValue('gethsemane-reader-theme', (saved) =>
-  READER_THEMES.some((theme) => theme.id === saved) ? (saved as string) : READER_THEMES[0].id
+/** Null until someone picks a scheme: the Bible then follows the app's light or dark mode. */
+export const readerThemeId = storedValue<string | null>('gethsemane-reader-theme', (saved) =>
+  READER_THEMES.some((theme) => theme.id === saved) ? (saved as string) : null
 );
 export const useReaderTheme = (): ReaderTheme => {
-  const id = readerThemeId.use();
+  const isDark = useIsDark();
+  const id = readerThemeId.use() ?? (isDark ? 'garden' : 'gethsemane');
   return READER_THEMES.find((theme) => theme.id === id) ?? READER_THEMES[0];
 };
 

@@ -394,7 +394,7 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack, chil
                     onClick={() => setStudyTab('notes')}
                     className={`rounded-lg px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
                       studyTab === 'notes'
-                        ? 'bg-white text-brand-dark shadow-2xs'
+                        ? 'bg-white dark:bg-gray-300 text-brand-dark shadow-2xs'
                         : 'text-brand-secondary hover:text-brand-dark'
                     }`}
                   >
@@ -406,7 +406,7 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack, chil
                       onClick={() => setStudyTab('chapters')}
                       className={`rounded-lg px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
                         studyTab === 'chapters'
-                          ? 'bg-white text-brand-dark shadow-2xs'
+                          ? 'bg-white dark:bg-gray-300 text-brand-dark shadow-2xs'
                           : 'text-brand-secondary hover:text-brand-dark'
                       }`}
                     >
@@ -419,7 +419,7 @@ export const SermonDetailPage: React.FC<Props> = ({ sermon, onNavigateBack, chil
                       onClick={() => setStudyTab('qa')}
                       className={`rounded-lg px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
                         studyTab === 'qa'
-                          ? 'bg-white text-brand-dark shadow-2xs'
+                          ? 'bg-white dark:bg-gray-300 text-brand-dark shadow-2xs'
                           : 'text-brand-secondary hover:text-brand-dark'
                       }`}
                     >

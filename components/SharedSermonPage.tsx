@@ -55,7 +55,7 @@ export const SharedSermonPage: React.FC<{ code: string; onSignIn: (view: AuthVie
   if (!sermon) {
     return (
       <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-4 bg-brand-bg px-6 text-center text-brand-dark">
-        <img src="/images/logos/gkni-logo.png" alt="Gethsemane Kingdom Network Int'l" className="-my-8 h-44 w-44 object-contain" />
+        <img src="/images/logos/gkni-logo.png" alt="Gethsemane Kingdom Network Int'l" className="brand-logo -my-8 h-44 w-44 object-contain" />
         {!problem ? (
           <p role="status" className="flex items-center gap-3 text-brand-neutral">
             <Spinner className="h-5 w-5" /> Opening the sermon…

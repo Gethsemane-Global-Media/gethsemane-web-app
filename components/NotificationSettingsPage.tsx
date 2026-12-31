@@ -325,7 +325,7 @@ const NotificationSettingsPage: React.FC<NotificationSettingsPageProps> = ({ onN
             }`}
           >
             <span
-              className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${
+              className={`inline-block h-5 w-5 rounded-full bg-brand-white shadow transition-transform ${
                 serviceEnabled ? 'translate-x-6' : 'translate-x-1'
               }`}
             />

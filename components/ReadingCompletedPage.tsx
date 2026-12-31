@@ -9,7 +9,7 @@ interface ReadingCompletedPageProps {
 const ReadingCompletedPage: React.FC<ReadingCompletedPageProps> = ({ planProgress, onNavigateBack }) => {
   return (
     <div className="flex-grow flex flex-col items-center justify-center p-6 text-center min-h-[70vh]">
-      <div className="bg-[#F4F6F4] p-8 rounded-3xl max-w-xs w-full">
+      <div className="bg-brand-panel p-8 rounded-3xl max-w-xs w-full">
         <div className="flex justify-center mb-6">
           <CheckmarkIcon backgroundColor="#49684F" />
         </div>

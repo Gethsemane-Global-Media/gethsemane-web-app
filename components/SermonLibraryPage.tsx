@@ -238,7 +238,7 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
         {onNavigateToTracker && (
           <button
             onClick={onNavigateToTracker}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold backdrop-blur-md transition-all shrink-0 cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-white/10 hover:bg-brand-white/20 text-white text-[11px] font-bold backdrop-blur-md transition-all shrink-0 cursor-pointer shadow-xs"
           >
             <svg className="w-3.5 h-3.5 text-brand-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
@@ -249,14 +249,14 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
       </div>
 
       {!online && (
-        <p role="status" className="rounded-2xl bg-[#FBF3E6] px-4 py-3 text-sm text-[#6B4410]">
+        <p role="status" className="rounded-2xl bg-brand-notice px-4 py-3 text-sm text-brand-notice">
           You’re offline. {downloadCount ? 'Your downloads still play.' : 'Messages play again once you have internet.'}
         </p>
       )}
 
       {/* Messages, series, favourites and downloads */}
       <RevealHeader className="top-2" backdrop="-inset-x-3.5 -inset-y-2 bg-brand-bg sm:-inset-x-5">
-        <div role="tablist" aria-label="Library" className="flex gap-1 rounded-2xl bg-[#EAF3E4] p-1">
+        <div role="tablist" aria-label="Library" className="flex gap-1 rounded-2xl bg-brand-nav-active-bg p-1">
           {(
             [
               ['messages', 'Messages'],
@@ -272,7 +272,7 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
               aria-selected={place.tab === tab}
               onClick={() => goTo({ tab, seriesId: null })}
               className={`min-h-[44px] flex-auto rounded-xl px-0.5 text-[13px] font-semibold min-[400px]:px-1 min-[400px]:text-sm transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary ${
-                place.tab === tab ? 'bg-white text-brand-primary shadow-2xs' : 'text-brand-dark hover:bg-white/50'
+                place.tab === tab ? 'bg-white dark:bg-gray-300 text-brand-primary shadow-2xs' : 'text-brand-dark hover:bg-white/50'
               }`}
             >
               {name}

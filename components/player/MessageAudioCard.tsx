@@ -39,7 +39,7 @@ export const MessageAudioCard: React.FC<{ sermon: Sermon }> = ({ sermon }) => {
             {place > 0 && duration ? `${roughly(duration - place)} left of ${roughly(duration)}` : duration ? roughly(duration) : displayDuration(sermon)}
             {label && <span className="text-[#CBE8B3]"> · {label}</span>}
           </p>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/20" aria-hidden="true">
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-brand-white/20" aria-hidden="true">
             <div className="h-full rounded-full bg-[#B9DB9D]" style={{ width: `${duration ? (place / duration) * 100 : 0}%` }} />
           </div>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
@@ -56,7 +56,7 @@ export const MessageAudioCard: React.FC<{ sermon: Sermon }> = ({ sermon }) => {
               <button
                 type="button"
                 onClick={() => void playMessage(sermon, 0)}
-                className="min-h-[48px] rounded-full px-4 text-sm font-semibold text-white/90 hover:bg-white/10 cursor-pointer"
+                className="min-h-[48px] rounded-full px-4 text-sm font-semibold text-white/90 hover:bg-brand-white/10 cursor-pointer"
               >
                 Start over
               </button>
@@ -65,7 +65,7 @@ export const MessageAudioCard: React.FC<{ sermon: Sermon }> = ({ sermon }) => {
               <button
                 type="button"
                 onClick={() => setExpanded(true)}
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-full px-4 text-sm font-semibold text-white/90 hover:bg-white/10 cursor-pointer"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-full px-4 text-sm font-semibold text-white/90 hover:bg-brand-white/10 cursor-pointer"
               >
                 {hasSubtitles && <SubtitlesGlyph className="h-5 w-5" />}
                 {hasSubtitles ? 'Read along' : 'Open player'}
@@ -79,7 +79,7 @@ export const MessageAudioCard: React.FC<{ sermon: Sermon }> = ({ sermon }) => {
               href={sermon.telegram_audio_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-1 inline-flex min-h-[44px] items-center gap-2 rounded-full px-3.5 text-sm font-semibold text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white sm:-ml-3.5"
+              className="mt-1 inline-flex min-h-[44px] items-center gap-2 rounded-full px-3.5 text-sm font-semibold text-white hover:bg-brand-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white sm:-ml-3.5"
             >
               <TelegramIcon className="h-5 w-5" />
               Open in Telegram

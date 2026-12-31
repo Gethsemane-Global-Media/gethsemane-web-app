@@ -11,6 +11,14 @@
     <link rel="apple-touch-icon" href="/images/logos/gkni-logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>Gethsemane</title>
+    <script>
+      // Before the first paint, so a dark app never flashes white. hooks/useAppearance.ts does the rest.
+      try {
+        const saved = JSON.parse(localStorage.getItem('gethsemane-appearance'));
+        const dark = saved === 'dark' || (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('dark', dark);
+      } catch {}
+    </script>
     <script type="importmap">
 {
   "imports": {
@@ -25,9 +33,46 @@
 </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
+      // One color name can differ by use: a white card turns dark, white lettering stays white.
+      const tone = (name) => `rgb(var(--${name}) / <alpha-value>)`;
+      const tones = (use, steps) => Object.fromEntries(steps.map((step) => [step, tone(`${use}-${step}`)]));
+      const tints = ['red', 'rose', 'amber', 'emerald', 'sky', 'blue', 'pink', 'indigo'];
+      const eachTint = (use, steps) => Object.fromEntries(tints.map((tint) => [tint, tones(`${use}-${tint}`, steps)]));
       tailwind.config = {
+        darkMode: 'class',
         theme: {
           extend: {
+            backgroundColor: {
+              white: tone('bg-card'),
+              'brand-bg': tone('bg-page'),
+              'brand-nav-active-bg': tone('bg-tint'),
+              'brand-soft': tone('bg-soft'),
+              'brand-panel': tone('bg-panel'),
+              'brand-dark': tone('bg-ink'),
+              'brand-notice': tone('bg-notice'),
+              gray: tones('bg-gray', [50, 100, 200, 300, 400]),
+              ...eachTint('bg', [50, 100]),
+            },
+            textColor: {
+              'brand-dark': tone('text-ink'),
+              'brand-secondary': tone('text-brown'),
+              'brand-primary': tone('text-green'),
+              'brand-green': tone('text-green'),
+              'brand-accent': tone('text-gold'),
+              'brand-orange': tone('text-gold'),
+              'brand-neutral': tone('text-quiet'),
+              'brand-inactive': tone('text-quiet'),
+              'brand-notice': tone('text-notice'),
+              gray: tones('text-gray', [400, 500, 600, 700]),
+              ...eachTint('text', [600, 700, 800, 900]),
+            },
+            borderColor: {
+              'brand-primary': tone('line-green'),
+              'brand-green': tone('line-green'),
+              'brand-dark': tone('line-ink'),
+              gray: tones('line', [100, 200, 300, 400]),
+              ...eachTint('line', [100, 200, 300]),
+            },
             colors: {
               // 8 Semantic Roles from GKNI Design System Spec (Appendix)
               'brand-primary': '#3F7800',     // color-primary: Gethsemane olive green (brand guide)
@@ -95,6 +140,220 @@
         --radius-card-md: 18px;
         --font-family: 'Poppins', sans-serif;
       }
+      /* Every color that changes in dark mode, as "red green blue" so Tailwind can add opacity.
+         Screens drawn for a light background keep it with .always-light. */
+      :root, .always-light {
+        color-scheme: light;
+        --bg-page: 249 255 245;
+        --bg-card: 255 255 255;
+        --bg-tint: 234 243 228;
+        --bg-soft: 232 237 227;
+        --bg-panel: 244 246 244;
+        --bg-ink: 34 39 53;
+        --bg-notice: 251 243 230;
+        --bg-gray-50: 249 250 251;
+        --bg-gray-100: 243 244 246;
+        --bg-gray-200: 229 231 235;
+        --bg-gray-300: 209 213 219;
+        --bg-gray-400: 156 163 175;
+        --text-ink: 34 39 53;
+        --text-brown: 120 72 20;
+        --text-green: 63 120 0;
+        --text-gold: 182 113 13;
+        --text-quiet: 90 77 82;
+        --text-notice: 107 68 16;
+        --text-gray-400: 156 163 175;
+        --text-gray-500: 107 114 128;
+        --text-gray-600: 75 85 99;
+        --text-gray-700: 55 65 81;
+        --line-100: 243 244 246;
+        --line-200: 229 231 235;
+        --line-300: 209 213 219;
+        --line-400: 156 163 175;
+        --line-green: 63 120 0;
+        --line-ink: 34 39 53;
+        --bg-red-50: 254 242 242;
+        --bg-red-100: 254 226 226;
+        --text-red-600: 220 38 38;
+        --text-red-700: 185 28 28;
+        --text-red-800: 153 27 27;
+        --text-red-900: 127 29 29;
+        --line-red-100: 254 226 226;
+        --line-red-200: 254 202 202;
+        --line-red-300: 252 165 165;
+        --bg-rose-50: 255 241 242;
+        --bg-rose-100: 255 228 230;
+        --text-rose-600: 225 29 72;
+        --text-rose-700: 190 18 60;
+        --text-rose-800: 159 18 57;
+        --text-rose-900: 136 19 55;
+        --line-rose-100: 255 228 230;
+        --line-rose-200: 254 205 211;
+        --line-rose-300: 253 164 175;
+        --bg-amber-50: 255 251 235;
+        --bg-amber-100: 254 243 199;
+        --text-amber-600: 217 119 6;
+        --text-amber-700: 180 83 9;
+        --text-amber-800: 146 64 14;
+        --text-amber-900: 120 53 15;
+        --line-amber-100: 254 243 199;
+        --line-amber-200: 253 230 138;
+        --line-amber-300: 252 211 77;
+        --bg-emerald-50: 236 253 245;
+        --bg-emerald-100: 209 250 229;
+        --text-emerald-600: 5 150 105;
+        --text-emerald-700: 4 120 87;
+        --text-emerald-800: 6 95 70;
+        --text-emerald-900: 6 78 59;
+        --line-emerald-100: 209 250 229;
+        --line-emerald-200: 167 243 208;
+        --line-emerald-300: 110 231 183;
+        --bg-sky-50: 240 249 255;
+        --bg-sky-100: 224 242 254;
+        --text-sky-600: 2 132 199;
+        --text-sky-700: 3 105 161;
+        --text-sky-800: 7 89 133;
+        --text-sky-900: 12 74 110;
+        --line-sky-100: 224 242 254;
+        --line-sky-200: 186 230 253;
+        --line-sky-300: 125 211 252;
+        --bg-blue-50: 239 246 255;
+        --bg-blue-100: 219 234 254;
+        --text-blue-600: 37 99 235;
+        --text-blue-700: 29 78 216;
+        --text-blue-800: 30 64 175;
+        --text-blue-900: 30 58 138;
+        --line-blue-100: 219 234 254;
+        --line-blue-200: 191 219 254;
+        --line-blue-300: 147 197 253;
+        --bg-pink-50: 253 242 248;
+        --bg-pink-100: 252 231 243;
+        --text-pink-600: 219 39 119;
+        --text-pink-700: 190 24 93;
+        --text-pink-800: 157 23 77;
+        --text-pink-900: 131 24 67;
+        --line-pink-100: 252 231 243;
+        --line-pink-200: 251 207 232;
+        --line-pink-300: 249 168 212;
+        --bg-indigo-50: 238 242 255;
+        --bg-indigo-100: 224 231 255;
+        --text-indigo-600: 79 70 229;
+        --text-indigo-700: 67 56 202;
+        --text-indigo-800: 55 48 163;
+        --text-indigo-900: 49 46 129;
+        --line-indigo-100: 224 231 255;
+        --line-indigo-200: 199 210 254;
+        --line-indigo-300: 165 180 252;
+      }
+      html.dark {
+        color-scheme: dark;
+        --bg-page: 18 24 14;
+        --bg-card: 29 38 24;
+        --bg-tint: 42 58 32;
+        --bg-soft: 38 50 31;
+        --bg-panel: 29 38 24;
+        --bg-ink: 59 69 88;
+        --bg-notice: 58 44 22;
+        --bg-gray-50: 35 45 29;
+        --bg-gray-100: 41 52 31;
+        --bg-gray-200: 53 65 44;
+        --bg-gray-300: 71 84 61;
+        --bg-gray-400: 77 89 70;
+        --text-ink: 236 241 231;
+        --text-brown: 217 184 146;
+        --text-green: 163 212 114;
+        --text-gold: 235 176 87;
+        --text-quiet: 183 185 176;
+        --text-notice: 239 203 151;
+        --text-gray-400: 147 156 139;
+        --text-gray-500: 163 171 155;
+        --text-gray-600: 185 192 178;
+        --text-gray-700: 205 211 199;
+        --line-100: 42 53 34;
+        --line-200: 53 66 43;
+        --line-300: 72 86 57;
+        --line-400: 102 116 90;
+        --line-green: 125 176 74;
+        --line-ink: 201 210 193;
+        --bg-red-50: 59 25 25;
+        --bg-red-100: 74 31 31;
+        --text-red-600: 252 165 165;
+        --text-red-700: 252 165 165;
+        --text-red-800: 252 165 165;
+        --text-red-900: 252 165 165;
+        --line-red-100: 107 43 43;
+        --line-red-200: 107 43 43;
+        --line-red-300: 107 43 43;
+        --bg-rose-50: 59 24 32;
+        --bg-rose-100: 75 30 41;
+        --text-rose-600: 253 164 175;
+        --text-rose-700: 253 164 175;
+        --text-rose-800: 253 164 175;
+        --text-rose-900: 253 164 175;
+        --line-rose-100: 109 42 58;
+        --line-rose-200: 109 42 58;
+        --line-rose-300: 109 42 58;
+        --bg-amber-50: 54 41 15;
+        --bg-amber-100: 70 53 18;
+        --text-amber-600: 252 211 77;
+        --text-amber-700: 252 211 77;
+        --text-amber-800: 252 211 77;
+        --text-amber-900: 252 211 77;
+        --line-amber-100: 106 79 24;
+        --line-amber-200: 106 79 24;
+        --line-amber-300: 106 79 24;
+        --bg-emerald-50: 18 48 31;
+        --bg-emerald-100: 23 61 40;
+        --text-emerald-600: 110 231 183;
+        --text-emerald-700: 110 231 183;
+        --text-emerald-800: 110 231 183;
+        --text-emerald-900: 110 231 183;
+        --line-emerald-100: 35 89 59;
+        --line-emerald-200: 35 89 59;
+        --line-emerald-300: 35 89 59;
+        --bg-sky-50: 18 44 59;
+        --bg-sky-100: 23 57 76;
+        --text-sky-600: 125 211 252;
+        --text-sky-700: 125 211 252;
+        --text-sky-800: 125 211 252;
+        --text-sky-900: 125 211 252;
+        --line-sky-100: 36 82 105;
+        --line-sky-200: 36 82 105;
+        --line-sky-300: 36 82 105;
+        --bg-blue-50: 23 38 63;
+        --bg-blue-100: 29 49 81;
+        --text-blue-600: 147 197 253;
+        --text-blue-700: 147 197 253;
+        --text-blue-800: 147 197 253;
+        --text-blue-900: 147 197 253;
+        --line-blue-100: 44 72 116;
+        --line-blue-200: 44 72 116;
+        --line-blue-300: 44 72 116;
+        --bg-pink-50: 56 26 43;
+        --bg-pink-100: 72 33 54;
+        --text-pink-600: 249 168 212;
+        --text-pink-700: 249 168 212;
+        --text-pink-800: 249 168 212;
+        --text-pink-900: 249 168 212;
+        --line-pink-100: 106 48 80;
+        --line-pink-200: 106 48 80;
+        --line-pink-300: 106 48 80;
+        --bg-indigo-50: 32 35 74;
+        --bg-indigo-100: 41 45 92;
+        --text-indigo-600: 165 180 252;
+        --text-indigo-700: 165 180 252;
+        --text-indigo-800: 165 180 252;
+        --text-indigo-900: 165 180 252;
+        --line-indigo-100: 61 67 128;
+        --line-indigo-200: 61 67 128;
+        --line-indigo-300: 61 67 128;
+      }
+      html { background: rgb(var(--bg-page)); }
+      body { color: rgb(var(--text-body, 0 0 0)); }
+      html.dark { --text-body: 236 241 231; }
+      .always-light { color: #000; }
+      /* The logo's brown lettering needs a light ground; the picture has wide empty edges. */
+      html.dark .brand-logo, .bible-chrome.app-menu .brand-logo { background: #F9FFF5; clip-path: inset(26.5% 13% 23.5% 13% round 14px); }
       body {
         font-family: var(--font-family);
       }
@@ -112,7 +371,6 @@
       .bible-chrome.app-menu button[aria-current] { color: var(--reader-accent); background: var(--reader-surface); }
       .bible-chrome.app-menu .menu-name { color: var(--reader-text); }
       .bible-chrome.app-menu .menu-hint { color: var(--reader-muted); }
-      .bible-chrome.app-menu .menu-logo { background: #F9FFF5; }
 
       /* The app's lettering has no dotted or hooked letters, which would mix two styles in one word. */
       :lang(yo), :lang(ha), :lang(ig) { font-family: system-ui, Roboto, 'Noto Sans', sans-serif; }

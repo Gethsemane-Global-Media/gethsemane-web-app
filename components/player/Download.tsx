@@ -62,7 +62,7 @@ export const DownloadRow: React.FC<{ sermon: Sermon }> = ({ sermon }) => {
   const item = useDownload(sermon.id);
   const moving = isMoving(item);
   const button =
-    'inline-flex min-h-[44px] items-center gap-2 rounded-full px-3.5 text-sm font-semibold text-white hover:bg-white/10 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-white';
+    'inline-flex min-h-[44px] items-center gap-2 rounded-full px-3.5 text-sm font-semibold text-white hover:bg-brand-white/10 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-white';
 
   return (
     <div className="mt-4 border-t border-white/15 pt-3">

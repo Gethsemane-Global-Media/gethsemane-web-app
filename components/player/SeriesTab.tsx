@@ -177,7 +177,7 @@ const SeriesPage: React.FC<{ series: Series; records: Records; onOpen: (sermon: 
       </div>
 
       {(ready < series.sermons.length || missing > 0) && (
-        <p className="rounded-2xl bg-[#FBF3E6] px-4 py-3 text-sm leading-relaxed text-[#6B4410]">
+        <p className="rounded-2xl bg-brand-notice px-4 py-3 text-sm leading-relaxed text-brand-notice">
           {ready === 0
             ? 'These messages can’t play in the app yet. Each one opens in Telegram.'
             : ready < series.sermons.length

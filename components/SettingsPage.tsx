@@ -9,8 +9,15 @@ import { APP_DOWNLOAD_URL } from '../services/appDownload';
 import { TelegramIcon, YouTubeIcon, FacebookIcon, InstagramIcon } from './icons/SocialIcons';
 import { WhatsAppIcon } from './icons/WhatsAppIcon';
 import { useUserProfile } from '../hooks/useUserProfile';
+import { Appearance, appearance, setAppearance } from '../hooks/useAppearance';
 import { useAuth } from '../context/AuthContext';
 import ShareModal from './ShareModal';
+
+const APPEARANCES: { value: Appearance; label: string }[] = [
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+  { value: 'device', label: 'Same as device' },
+];
 
 interface SettingsPageProps {
   onNavigateToEditProfile: () => void;
@@ -28,6 +35,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
 }) => {
   const [profile] = useUserProfile();
   const { user, logout } = useAuth();
+  const chosenAppearance = appearance.use();
   const [showShareModal, setShowShareModal] = useState(false);
 
   // Authenticated user state takes precedence
@@ -77,6 +85,26 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
               <h2 className="text-xl font-medium text-brand-dark leading-tight truncate">{displayName}</h2>
               <p className="text-brand-secondary text-sm mt-1">{displayRole}</p>
             </div>
+          </div>
+        </section>
+
+        <section className="mt-10">
+          <h2 id="appearance-title" className="text-base sm:text-lg text-brand-dark">Appearance</h2>
+          <div role="radiogroup" aria-labelledby="appearance-title" className="mt-3 flex gap-1 rounded-2xl bg-gray-200/70 p-1">
+            {APPEARANCES.map(({ value, label }) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={chosenAppearance === value}
+                onClick={() => setAppearance(value)}
+                className={`min-h-[44px] flex-1 rounded-xl px-2 text-sm font-semibold cursor-pointer ${
+                  chosenAppearance === value ? 'bg-white dark:bg-gray-300 text-brand-dark shadow-xs' : 'text-brand-neutral'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </section>
 

@@ -368,7 +368,7 @@ const BiblePage: React.FC<BiblePageProps> = ({
     const highlightText = (text: string, highlight: string): string => {
         if (!highlight.trim()) return text;
         const regex = new RegExp(`(${highlight.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&')})`, 'gi');
-        return text.replace(regex, `<strong class="bg-yellow-200 text-brand-dark">$1</strong>`);
+        return text.replace(regex, `<strong class="bg-yellow-200 text-[#222735]">$1</strong>`);
     };
 
     const handleCancelSearch = useCallback(() => {

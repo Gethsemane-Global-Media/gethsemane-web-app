@@ -27,7 +27,7 @@ import { SubtitlesPanel } from './Subtitles';
 import { CheckGlyph, ChevronDownGlyph, CloseGlyph, ListGlyph, NotesGlyph, SubtitlesGlyph } from './icons';
 
 const tool =
-  'flex h-12 min-w-[48px] items-center justify-center gap-2 rounded-full px-3 text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white';
+  'flex h-12 min-w-[48px] items-center justify-center gap-2 rounded-full px-3 text-white hover:bg-brand-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white';
 
 const SeriesList: React.FC<{ current: Sermon; series: Sermon[] }> = ({ current, series }) => {
   const records = useListeningRecords();
@@ -79,11 +79,11 @@ const SeriesList: React.FC<{ current: Sermon; series: Sermon[] }> = ({ current, 
             </>
           );
           const row =
-            'flex w-full items-center gap-3 rounded-2xl p-2 text-left hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white';
+            'flex w-full items-center gap-3 rounded-2xl p-2 text-left hover:bg-brand-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white';
           return (
             <li key={message.id}>
               {inApp ? (
-                <button type="button" onClick={() => void playMessage(message)} aria-current={isCurrent ? 'true' : undefined} className={`${row} ${isCurrent ? 'bg-white/10' : ''}`}>
+                <button type="button" onClick={() => void playMessage(message)} aria-current={isCurrent ? 'true' : undefined} className={`${row} ${isCurrent ? 'bg-brand-white/10' : ''}`}>
                   {inside}
                 </button>
               ) : (
@@ -223,7 +223,7 @@ export const FullPlayer: React.FC<{ onOpenNotes?: (sermon: Sermon) => void }> = 
                 {played && <span className="text-[#CBE8B3]"> · {played}</span>}
               </p>
             </div>
-            <HeartButton sermon={sermon} className="-mr-2 self-start text-white hover:bg-white/10 aria-pressed:text-[#CBE8B3]" />
+            <HeartButton sermon={sermon} className="-mr-2 self-start text-white hover:bg-brand-white/10 aria-pressed:text-[#CBE8B3]" />
           </div>
 
           <div className="mt-3 lg:mt-5">
@@ -266,7 +266,7 @@ export const FullPlayer: React.FC<{ onOpenNotes?: (sermon: Sermon) => void }> = 
                   setSubtitlesOn(panel !== 'subtitles');
                   setShowSeries(false);
                 }}
-                className={`${tool} ${panel === 'subtitles' ? 'bg-white/15 text-[#CBE8B3]' : ''}`}
+                className={`${tool} ${panel === 'subtitles' ? 'bg-brand-white/15 text-[#CBE8B3]' : ''}`}
               >
                 <SubtitlesGlyph />
               </button>
@@ -279,7 +279,7 @@ export const FullPlayer: React.FC<{ onOpenNotes?: (sermon: Sermon) => void }> = 
                 aria-label="Messages in this series"
                 title="Messages in this series"
                 onClick={() => setShowSeries(panel !== 'series')}
-                className={`${tool} ${panel === 'series' ? 'bg-white/15 text-[#CBE8B3]' : ''}`}
+                className={`${tool} ${panel === 'series' ? 'bg-brand-white/15 text-[#CBE8B3]' : ''}`}
               >
                 <ListGlyph />
               </button>

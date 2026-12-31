@@ -1,5 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import './hooks/useAppearance';
 import App from './App';
 import { getPlayer } from './services/audioPlayer';
 

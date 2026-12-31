@@ -229,7 +229,7 @@ const PlanDetailPage: React.FC<PlanDetailPageProps> = ({ plan, isDoneToday, onNa
                   </div>
                   <button
                     onClick={onStartReading}
-                    className="w-12 h-12 rounded-full border-2 border-white flex items-center justify-center text-white shrink-0 hover:bg-white/10 transition-colors cursor-pointer"
+                    className="w-12 h-12 rounded-full border-2 border-white flex items-center justify-center text-white shrink-0 hover:bg-brand-white/10 transition-colors cursor-pointer"
                     aria-label={isDoneToday ? "Read today's reading again" : "Start today's reading"}
                   >
                     <ArrowRightIcon size={22} />

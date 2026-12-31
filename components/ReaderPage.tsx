@@ -309,7 +309,7 @@ export default function ReaderPage({
           </form>
         </header>
       ) : plan ? (
-        <header className="shrink-0 px-6 pt-4 pb-4">
+        <header className="shrink-0 px-4 pt-4 pb-4 lg:px-6">
           <div className="flex items-center gap-2">
             <button onClick={plan.onClose} className="-ml-2 p-2 text-reader-muted cursor-pointer" aria-label="Leave plan reading">
               <CloseIcon size={22} aria-label="" />
@@ -335,7 +335,7 @@ export default function ReaderPage({
         </header>
       ) : null}
 
-      <main ref={mainRef} style={{ touchAction: 'pan-y pinch-zoom' }} className={`flex-grow p-6 overflow-y-auto ${selectedVerses.length > 0 ? 'pb-80' : 'pb-48 lg:pb-32'}`}>
+      <main ref={mainRef} style={{ touchAction: 'pan-y pinch-zoom' }} className={`flex-grow px-4 py-6 lg:px-6 overflow-y-auto ${selectedVerses.length > 0 ? 'pb-80' : 'pb-48 lg:pb-32'}`}>
         {isSearching ? (
           <>
             {isLoadingSearch && <div className="text-center py-10 text-reader-muted">Searching…</div>}
@@ -355,7 +355,7 @@ export default function ReaderPage({
         ) : (
           <div className="relative">
             {!plan && (
-              <RevealHeader className="-top-3 mb-6" backdrop="-inset-x-6 -inset-y-3 bg-reader-bg">
+              <RevealHeader className="-top-3 mb-6" backdrop="-inset-x-4 lg:-inset-x-6 -inset-y-3 bg-reader-bg">
                 <div className="flex justify-between items-center gap-2">
                   <button onClick={onOpenReferenceSelector} className="flex min-w-0 items-center gap-2 text-2xl font-medium text-reader-accent cursor-pointer" aria-label={`Select book and chapter, current is ${currentBook} ${currentChapter}`}>
                     <span className="truncate">{currentBook} {currentChapter}</span>
@@ -381,7 +381,7 @@ export default function ReaderPage({
                     <p className="mt-4">Loading chapter...</p>
                 </div>
             ) : (
-                <div className={`space-y-3 ${FONT_SIZES[fontSizeIndex]}`}>
+                <div className={`space-y-1 ${FONT_SIZES[fontSizeIndex]}`}>
                 {parsedVerses.length > 0 ? (
                     parsedVerses.map((verse) => {
                         const number = parseInt(verse.number, 10);
@@ -405,7 +405,7 @@ export default function ReaderPage({
                               event.preventDefault();
                               toggleVerse(number);
                             }}
-                            className={`reader-verse flex items-start gap-2 p-1 cursor-pointer ${foundVerse === number ? 'reader-found' : ''}`}
+                            className={`reader-verse flex items-start gap-1.5 px-0.5 py-1 cursor-pointer ${foundVerse === number ? 'reader-found' : ''}`}
                           >
                             <span className="min-w-[1.1rem] pt-1 text-xs font-bold text-reader-muted shrink-0 select-none">
                               {verse.number}
