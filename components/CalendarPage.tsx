@@ -2,48 +2,12 @@ import React, { useState, useMemo } from 'react';
 import { Plan } from '../types';
 import { ArrowLeftIcon } from './icons/ArrowLeftIcon';
 import { ChevronRightIcon } from './icons/ChevronRightIcon';
-import { BIBLE_CHAPTERS } from '../data/bibleBooks';
+import { daysBetween, formatPassages, getPlanDays } from '../utils/planSchedule';
 
 interface CalendarPageProps {
   plan: Plan;
   onNavigateBack: () => void;
 }
-
-const generateReadingSchedule = (plan: Plan): string[] => {
-    const schedule: string[] = [];
-    if (!plan.details.books) return [];
-
-    let currentChapter = 1;
-    let currentBookIndex = 0;
-
-    while (currentBookIndex < plan.details.books.length) {
-        const bookName = plan.details.books[currentBookIndex];
-        const totalChapters = BIBLE_CHAPTERS[bookName] || 0;
-        
-        const startChapter = currentChapter;
-        const endChapter = Math.min(totalChapters, startChapter + plan.details.chaptersPerDay - 1);
-        
-        if (startChapter > totalChapters) {
-             currentBookIndex++;
-             currentChapter = 1;
-             continue;
-        }
-
-        let reading = `${bookName} ${startChapter}`;
-        if (endChapter > startChapter) {
-            reading += `-${endChapter}`;
-        }
-        schedule.push(reading);
-
-        if (endChapter >= totalChapters) {
-            currentBookIndex++;
-            currentChapter = 1;
-        } else {
-            currentChapter = endChapter + 1;
-        }
-    }
-    return schedule;
-};
 
 const CalendarPage: React.FC<CalendarPageProps> = ({ plan, onNavigateBack }) => {
     const today = useMemo(() => {
@@ -55,18 +19,16 @@ const CalendarPage: React.FC<CalendarPageProps> = ({ plan, onNavigateBack }) => 
     const [currentDate, setCurrentDate] = useState(new Date());
     const [selectedDate, setSelectedDate] = useState(today);
 
-    const readingSchedule = useMemo(() => generateReadingSchedule(plan), [plan]);
+    const readingSchedule = useMemo(() => getPlanDays(plan.details), [plan]);
 
     const changeMonth = (amount: number) => {
         setCurrentDate(prev => new Date(prev.getFullYear(), prev.getMonth() + amount, 1));
     };
 
     const getReadingForDate = (date: Date) => {
-        const planStartDate = new Date(today); // Assume plan starts today for this demo
-        const diffTime = date.getTime() - planStartDate.getTime();
-        if (diffTime < 0) return null;
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-        return readingSchedule[diffDays] || null;
+        // A plan that hasn't started yet is shown as if it starts today.
+        const day = readingSchedule[daysBetween(plan.startDate ?? today, date)];
+        return day ? { text: formatPassages(day.passages), titles: day.titles.join(', ') } : null;
     }
 
     const renderCalendarGrid = () => {
@@ -137,7 +99,10 @@ const CalendarPage: React.FC<CalendarPageProps> = ({ plan, onNavigateBack }) => 
                     <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
                         <p className="text-sm text-brand-secondary">{selectedDate.toLocaleDateString('default', { weekday: 'long', month: 'long', day: 'numeric' })}</p>
                         {selectedReading ? (
-                             <p className="text-2xl font-bold text-brand-dark mt-1">{selectedReading}</p>
+                             <>
+                               <p className="text-2xl font-bold text-brand-dark mt-1">{selectedReading.text}</p>
+                               {selectedReading.titles && <p className="mt-1 text-sm text-brand-secondary">{selectedReading.titles}</p>}
+                             </>
                         ) : (
                              <p className="text-lg text-brand-primary mt-1">No reading scheduled.</p>
                         )}

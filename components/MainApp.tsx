@@ -10,14 +10,24 @@ import { SettingsIcon } from './icons/SettingsIcon';
 import { NotificationIcon } from './icons/NotificationIcon';
 import { AvatarIcon } from './icons/AvatarIcon';
 import PlanPage from './PlanPage';
-import CreatePlanPage from './CreatePlanPage';
+import PlanEditorPage from './PlanEditorPage';
 import PlanDetailPage from './PlanDetailPage';
 import CalendarPage from './CalendarPage';
-import { Plan } from '../types';
-import { BIBLE_CHAPTERS } from '../data/bibleBooks';
+import { Plan, PlanReadingSession } from '../types';
+import { themeVariables } from '../data/readerThemes';
+import { useReaderTheme } from '../hooks/useReader';
+import {
+  applyPlanDraft,
+  completeDetails,
+  getPlanReadings,
+  getPlanToday,
+  PlanDraft,
+  readingsThroughDay,
+  startOfDay,
+} from '../utils/planSchedule';
 import BiblePage from './BiblePage';
 import ReadingCompletedPage from './ReadingCompletedPage';
-import { useUserProfile, getFirstName } from '../hooks/useUserProfile';
+import { useUserProfile } from '../hooks/useUserProfile';
 import { useAuth } from '../context/AuthContext';
 import BookmarksPage from './BookmarksPage';
 import ReminderBanner from './ReminderBanner';
@@ -78,84 +88,12 @@ interface BibleNavTarget {
     verse: number | null;
 }
 
-interface PlanReadingSession {
-  planId: string;
-  book: string;
-  startChapter: number;
-  endChapter: number;
-}
-
-const parseChapterRange = (chapters: string): { start: number; end: number } => {
-  if (chapters.includes('-')) {
-    const [startStr, endStr] = chapters.split('-');
-    const start = parseInt(startStr.trim(), 10);
-    const end = parseInt(endStr.trim(), 10);
-    return { start, end: Number.isNaN(end) ? start : end };
-  }
-  const chapter = parseInt(chapters.trim(), 10);
-  return { start: chapter, end: chapter };
-};
-
 const USER_PLANS_KEY = 'userPlans';
 const USER_PLANS_OWNER_KEY = 'userPlansOwnerId';
 
 const getDailyCompletionKey = (planId: string) => {
   const today = new Date().toISOString().split('T')[0];
   return `dailyReadingCompleted-${planId}-${today}`;
-};
-
-const generateReadingSchedule = (plan: Plan): string[] => {
-    const schedule: string[] = [];
-    if (!plan.details.books) return [];
-
-    let currentChapter = 1;
-    let currentBookIndex = 0;
-    let chaptersReadInDay = 0;
-    let dailyReading = '';
-
-    while (currentBookIndex < plan.details.books.length) {
-        const bookName = plan.details.books[currentBookIndex];
-        const totalChapters = BIBLE_CHAPTERS[bookName] || 0;
-        
-        if (currentChapter > totalChapters) {
-            currentBookIndex++;
-            currentChapter = 1;
-            continue;
-        }
-
-        const chaptersLeftInBook = totalChapters - currentChapter + 1;
-        const chaptersToReadInBook = Math.min(chaptersLeftInBook, plan.details.chaptersPerDay - chaptersReadInDay);
-        
-        const startChapter = currentChapter;
-        const endChapter = currentChapter + chaptersToReadInBook - 1;
-
-        if (dailyReading) dailyReading += '; ';
-        dailyReading += `${bookName} ${startChapter}`;
-        if (endChapter > startChapter) {
-            dailyReading += `-${endChapter}`;
-        }
-
-        chaptersReadInDay += chaptersToReadInBook;
-        currentChapter = endChapter + 1;
-
-        // FIX: Corrected typo from chaptersInDay to chaptersReadInDay
-        if (chaptersReadInDay >= plan.details.chaptersPerDay) {
-            schedule.push(dailyReading);
-            dailyReading = '';
-            chaptersReadInDay = 0;
-        }
-
-        if (currentChapter > totalChapters) {
-            currentBookIndex++;
-            currentChapter = 1;
-        }
-    }
-    
-    if (dailyReading) {
-        schedule.push(dailyReading);
-    }
-
-    return schedule;
 };
 
 const viewFromHash = (): AppView => {
@@ -256,6 +194,8 @@ const MainApp: React.FC = () => {
     }
     return [];
   });
+  // What the plan editor works on: nothing (a new plan), a plan to change, or one to start from.
+  const [editorPlan, setEditorPlan] = useState<{ plan: Plan; isEditing: boolean } | null>(null);
   const [isCreatePlanDirty, setIsCreatePlanDirty] = useState(false);
   const [profile] = useUserProfile();
   const [bibleNavTarget, setBibleNavTarget] = useState<BibleNavTarget | null>(null);
@@ -264,6 +204,8 @@ const MainApp: React.FC = () => {
   const [notificationSettings, setNotificationSettings] = useState(getStoredNotificationSettings);
   const [serviceReminderSettings, setServiceReminderSettings] = useState(getStoredServiceReminderSettings);
   const { user } = useAuth();
+  const readerTheme = useReaderTheme();
+  const visiblePlans = useMemo(() => userPlans.filter(plan => !plan.removed), [userPlans]);
   const userId = user?.userId ?? user?.id;
   const plansLoadedRef = useRef(false);
   const userPlansRef = useRef(userPlans);
@@ -285,9 +227,14 @@ const MainApp: React.FC = () => {
   }, []);
 
   const activePlan = useMemo(() => {
-    return userPlans
-      .filter(p => p.startDate)
-      .sort((a, b) => new Date(b.startDate!).getTime() - new Date(a.startDate!).getTime())[0] || null;
+    // The newest plan that has a reading today; otherwise the next to start, then the last to end.
+    const started = userPlans
+      .filter(plan => plan.startDate && !plan.removed)
+      .map(plan => ({ plan, status: getPlanToday(plan)!.status, start: plan.startDate!.getTime() }))
+      .reverse()
+      .sort((a, b) => b.start - a.start);
+    const upcoming = started.filter(({ status }) => status === 'upcoming');
+    return (started.find(({ status }) => status === 'reading') ?? upcoming[upcoming.length - 1] ?? started[0])?.plan ?? null;
   }, [userPlans]);
 
 
@@ -379,27 +326,6 @@ const MainApp: React.FC = () => {
     serviceReminderSettings.enabled
   );
 
-  const todaysReading = useMemo(() => {
-    if (!activePlan?.startDate) return null;
-
-    const schedule = generateReadingSchedule(activePlan);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const planStartDate = new Date(activePlan.startDate);
-    planStartDate.setHours(0, 0, 0, 0);
-
-    const dayOfPlan = Math.floor((today.getTime() - planStartDate.getTime()) / (1000 * 60 * 60 * 24));
-    const reading = dayOfPlan >= 0 && dayOfPlan < schedule.length ? schedule[dayOfPlan] : null;
-    if (!reading) return null;
-
-    const firstReading = reading.split('; ')[0];
-    const parts = firstReading.split(' ');
-    return {
-      book: parts.slice(0, -1).join(' '),
-      chapters: parts[parts.length - 1],
-    };
-  }, [activePlan]);
-
   // Fire a system notification at the scheduled time while the app is open.
   useEffect(() => {
     if (!isTodayScheduled(notificationSettings)) return;
@@ -451,88 +377,75 @@ const MainApp: React.FC = () => {
   };
 
 
-  const handleAddPlan = (planData: { title: string; description: string; chaptersPerDay: number; books: string[] }) => {
-    const totalChapters = planData.books.reduce((sum, book) => sum + (BIBLE_CHAPTERS[book] || 0), 0);
-    const durationInDays = Math.ceil(totalChapters / planData.chaptersPerDay);
+  /** Every change to a plan goes through here, so other devices can tell which copy is newest. */
+  const updatePlan = (plan: Plan) => {
+    const updated = { ...plan, updatedAt: Date.now() };
+    setUserPlans(previous =>
+      previous.some(p => p.id === plan.id)
+        ? previous.map(p => (p.id === plan.id ? updated : p))
+        : [...previous, updated]
+    );
+    setSelectedPlan(updated);
+    return updated;
+  };
 
-    const endDate = new Date();
-    endDate.setDate(endDate.getDate() + durationInDays);
-    const endMonth = endDate.toLocaleString('default', { month: 'long' });
+  const isDoneToday = (planId: string) => window.localStorage.getItem(getDailyCompletionKey(planId)) === 'true';
 
-    const newPlan: Plan = {
-      id: `user-plan-${Date.now()}`,
-      title: planData.title,
-      description: planData.description || `A custom plan to read ${planData.books.length} books.`,
-      longDescription: planData.description,
-      type: 'user',
-      details: {
-        duration: `${durationInDays} days`,
-        ends: endMonth,
-        chaptersPerDay: planData.chaptersPerDay,
-        books: planData.books,
-      },
-    };
+  const openEditor = (editor: { plan: Plan; isEditing: boolean } | null) => {
+    setEditorPlan(editor);
+    handleNavigation('createPlan');
+  };
 
-    setUserPlans(prevPlans => [...prevPlans, newPlan]);
+  const handleSavePlan = (draft: PlanDraft) => {
+    if (editorPlan?.isEditing) {
+      updatePlan(applyPlanDraft(editorPlan.plan, draft, isDoneToday(editorPlan.plan.id)));
+    } else {
+      const newPlan: Plan = {
+        id: `user-plan-${Date.now()}`,
+        title: '',
+        description: '',
+        longDescription: '',
+        type: 'user',
+        category: editorPlan?.plan.category,
+        details: draft.details,
+      };
+      updatePlan(applyPlanDraft(newPlan, draft, false));
+    }
+    handleNavigation('planDetail', true);
+  };
+
+  const handleDeletePlan = () => {
+    if (!editorPlan) return;
+    updatePlan({ ...editorPlan.plan, removed: true });
+    setSelectedPlan(null);
     handleNavigation('plan', true);
   };
-  
-  const handleStartPlan = (planToStart: Plan) => {
-    const now = new Date();
-    now.setHours(0, 0, 0, 0);
 
-    const startedPlan: Plan = { ...planToStart, startDate: now, progress: 0, type: 'user' };
-
-    const isAlreadyUserPlan = userPlans.some(p => p.id === planToStart.id);
-
-    if (isAlreadyUserPlan) {
-      setUserPlans(prevPlans =>
-        prevPlans.map(p => (p.id === planToStart.id ? startedPlan : p))
-      );
-    } else {
-      setUserPlans(prevPlans => [...prevPlans, startedPlan]);
-    }
-
-    setSelectedPlan(startedPlan);
+  /** Starts a plan today from its first reading, also one that was read before. */
+  const handleStartPlan = (plan: Plan) => {
+    const startDate = startOfDay();
+    window.localStorage.removeItem(getDailyCompletionKey(plan.id));
+    updatePlan({
+      ...plan,
+      startDate,
+      progress: 0,
+      readingsRead: 0,
+      removed: undefined,
+      details: completeDetails({ ...plan.details, readingsDone: undefined, daysDone: undefined }, startDate),
+    });
   };
 
-  const handleJoinPlan = (planToJoin: Plan) => {
-    const now = new Date();
-    now.setHours(0, 0, 0, 0);
-    // Keep type as 'community' so the badge stays correct in My Plans
-    const joinedPlan: Plan = { ...planToJoin, startDate: now, progress: 0 };
-
-    const alreadyJoined = userPlans.some(p => p.id === planToJoin.id);
-    if (!alreadyJoined) {
-      setUserPlans(prevPlans => [...prevPlans, joinedPlan]);
-    }
-    setSelectedPlan(joinedPlan);
-  };
-  
   const handleCompleteReading = (planId: string) => {
-    const planToUpdate = userPlans.find(p => p.id === planId);
-    if (!planToUpdate || !planToUpdate.startDate) return;
+    const plan = userPlans.find(p => p.id === planId);
+    const today = plan && getPlanToday(plan);
+    if (!plan || !today?.day) return;
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const planStartDate = new Date(planToUpdate.startDate);
-    planStartDate.setHours(0, 0, 0, 0);
-
-    const dayOfPlan = Math.floor((today.getTime() - planStartDate.getTime()) / (1000 * 60 * 60 * 24));
-    
-    const readingSchedule = generateReadingSchedule(planToUpdate);
-    const durationInDays = readingSchedule.length;
-
-    if (durationInDays > 0) {
-        const newProgress = Math.min(100, Math.round(((dayOfPlan + 1) / durationInDays) * 100));
-        const updatedPlan = { ...planToUpdate, progress: newProgress };
-        
-        setUserPlans(prevPlans => prevPlans.map(p => p.id === planId ? updatedPlan : p));
-        setSelectedPlan(updatedPlan);
-        window.localStorage.setItem(getDailyCompletionKey(planId), 'true');
-        setIsDailyTaskCompleted(true);
-        handleNavigation('readingCompleted', true);
-    }
+    const readingsRead = readingsThroughDay(plan.details, today.days, today.index);
+    const total = getPlanReadings(plan.details).length;
+    updatePlan({ ...plan, readingsRead, progress: Math.min(100, Math.round((readingsRead / total) * 100)) });
+    window.localStorage.setItem(getDailyCompletionKey(planId), 'true');
+    setIsDailyTaskCompleted(true);
+    handleNavigation('readingCompleted', true);
   };
   
   const handleNavigateToVerse = (book: string, chapter: number, verse: number | null) => {
@@ -540,23 +453,16 @@ const MainApp: React.FC = () => {
     handleNavigation('bible', true);
   };
   
-  const startPlanReading = (plan: Plan, book: string, chapters: string) => {
-    if (!plan.startDate) return;
-
-    const { start, end } = parseChapterRange(chapters);
+  const startPlanReading = (plan: Plan) => {
+    const day = getPlanToday(plan)?.day;
+    if (!day) return;
     setSelectedPlan(plan);
-    setPlanReadingSession({
-      planId: plan.id,
-      book,
-      startChapter: start,
-      endChapter: end,
-    });
-    handleNavigateToVerse(book, start, 1);
+    setPlanReadingSession({ planId: plan.id, passages: day.passages });
+    handleNavigation('bible', true);
   };
 
-  const handleContinueReading = (book: string, chapters: string) => {
-    if (!activePlan) return;
-    startPlanReading(activePlan, book, chapters);
+  const handleContinueReading = () => {
+    if (activePlan) startPlanReading(activePlan);
   };
 
   const handleDailyReadingComplete = () => {
@@ -622,13 +528,14 @@ const MainApp: React.FC = () => {
                     onNavigationHandled={() => setBibleNavTarget(null)}
                     planReadingSession={planReadingSession}
                     onDailyReadingComplete={handleDailyReadingComplete}
+                    onLeavePlanReading={() => setPlanReadingSession(null)}
                 />;
       case 'plan':
         return <PlanPage 
-                  userPlans={userPlans}
-                  onNavigateToCreatePlan={() => handleNavigation('createPlan')} 
+                  userPlans={visiblePlans}
+                  onNavigateToCreatePlan={() => openEditor(null)} 
                   onNavigateToPlanDetail={(plan) => {
-                    const currentUserPlan = userPlans.find(p => p.id === plan.id);
+                    const currentUserPlan = visiblePlans.find(p => p.id === plan.id);
                     setSelectedPlan(currentUserPlan || plan);
                     handleNavigation('planDetail');
                   }}
@@ -637,7 +544,7 @@ const MainApp: React.FC = () => {
         return <SettingsPage 
                   onNavigateToEditProfile={() => handleNavigation('editProfile')} 
                   onNavigateToNotificationSettings={() => handleNavigation('notificationSettings')}
-                  onNavigateToCreatePlan={() => handleNavigation('createPlan')}
+                  onNavigateToCreatePlan={() => openEditor(null)}
                   onNavigateToBookmarks={() => handleNavigation('bookmarks')}
                   onNavigateBack={() => handleNavigation('home')}
                 />;
@@ -646,9 +553,14 @@ const MainApp: React.FC = () => {
       case 'notificationSettings':
         return <NotificationSettingsPage onNavigateBack={() => handleNavigation('settings')} />;
       case 'createPlan':
-        return <CreatePlanPage 
-                  onNavigateBack={() => handleNavigation('plan')}
-                  onAddPlan={handleAddPlan}
+        return <PlanEditorPage
+                  key={editorPlan?.plan.id ?? 'new'}
+                  plan={editorPlan?.plan}
+                  isEditing={editorPlan?.isEditing}
+                  isDoneToday={!!editorPlan?.isEditing && isDoneToday(editorPlan.plan.id)}
+                  onNavigateBack={() => handleNavigation(editorPlan ? 'planDetail' : 'plan')}
+                  onSave={handleSavePlan}
+                  onDelete={handleDeletePlan}
                   setIsDirty={setIsCreatePlanDirty}
                 />;
       case 'planDetail':
@@ -657,8 +569,10 @@ const MainApp: React.FC = () => {
                                   onNavigateBack={() => handleNavigation('plan')}
                                   onNavigateToCalendar={() => handleNavigation('calendar')} 
                                   onStartPlan={handleStartPlan}
-                                  onJoinPlan={handleJoinPlan}
-                                  onStartReading={(book, chapters) => startPlanReading(selectedPlan, book, chapters)}
+                                  onJoinPlan={handleStartPlan}
+                                  isDoneToday={isDoneToday(selectedPlan.id)}
+                                  onStartReading={() => startPlanReading(selectedPlan)}
+                                  onEditPlan={(plan) => openEditor({ plan, isEditing: visiblePlans.some(p => p.id === plan.id) })}
                                 />;
       case 'calendar':
         return selectedPlan && <CalendarPage 
@@ -725,6 +639,7 @@ const MainApp: React.FC = () => {
     return (
         <button 
             onClick={() => handleNavigation(tab)}
+            aria-current={isActive ? 'page' : undefined}
             className={`flex flex-col items-center justify-center gap-1 rounded-card-md px-2 py-1.5 transition-all duration-200 cursor-pointer ${isActive ? activeClasses : inactiveClasses}`}
         >
             {icon}
@@ -792,15 +707,22 @@ const MainApp: React.FC = () => {
           ? 'lg:max-w-3xl'
           : 'lg:max-w-[1400px]';
 
+  // The reader's color scheme also covers the menus while the Bible is open.
+  const isBible = currentView === 'bible';
+  const chrome = isBible ? 'bible-chrome' : '';
+
   return (
-    <div className="bg-brand-bg min-h-screen max-w-md mx-auto flex flex-col lg:max-w-none lg:mx-0 lg:pl-64">
+    <div
+      style={{ ...themeVariables(readerTheme), ...(!isBible && { colorScheme: 'light' }) }}
+      className={`${isBible ? 'bg-reader-bg' : 'bg-brand-bg'} min-h-screen max-w-md mx-auto flex flex-col lg:max-w-none lg:mx-0 lg:pl-64`}
+    >
       <aside
-        className="hidden lg:flex fixed inset-y-0 left-0 z-40 w-64 flex-col border-r border-gray-200/80 bg-white/80 backdrop-blur-sm"
+        className={`app-menu ${chrome} hidden lg:flex fixed inset-y-0 left-0 z-40 w-64 flex-col border-r border-gray-200/80 bg-white/80 backdrop-blur-sm`}
         aria-label="Main menu"
       >
         <button
           onClick={() => handleNavigation('home')}
-          className="mx-4 mt-4 h-24 overflow-hidden rounded-card-md flex items-center justify-center cursor-pointer hover:bg-brand-nav-active-bg/60 transition-colors"
+          className="menu-logo mx-4 mt-4 h-24 overflow-hidden rounded-card-md flex items-center justify-center cursor-pointer hover:bg-brand-nav-active-bg/60 transition-colors"
           aria-label="Gethsemane home"
         >
           <img
@@ -829,8 +751,8 @@ const MainApp: React.FC = () => {
             )}
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-sm font-semibold text-brand-dark">{activeUserName}</span>
-            <span className="block truncate text-xs text-brand-neutral">View profile</span>
+            <span className="menu-name block truncate text-sm font-semibold text-brand-dark">{activeUserName}</span>
+            <span className="menu-hint block truncate text-xs text-brand-neutral">View profile</span>
           </span>
         </button>
       </aside>
@@ -883,9 +805,7 @@ const MainApp: React.FC = () => {
             planTitle={activePlan.title}
             onReadNow={() => {
               dismissBanner();
-              if (todaysReading) {
-                handleContinueReading(todaysReading.book, todaysReading.chapters);
-              }
+              handleContinueReading();
             }}
             onDismiss={dismissBanner}
           />
@@ -898,7 +818,7 @@ const MainApp: React.FC = () => {
       <Player />
 
       <footer className="fixed bottom-0 left-0 right-0 max-w-md mx-auto px-3 pb-3 z-30 lg:hidden">
-          <div className="flex justify-around items-center h-20 px-2 bg-brand-bg/95 backdrop-blur-sm border border-gray-200/80 shadow-md rounded-card-lg">
+          <div className={`app-menu ${chrome} flex justify-around items-center h-20 px-2 bg-brand-bg/95 backdrop-blur-sm border border-gray-200/80 shadow-md rounded-card-lg`}>
               <NavButton tab="home" label="Home" icon={<HomeIcon size={20} />} />
               <NavButton tab="bible" label="Bible" icon={<BibleIcon size={20} />} />
               <NavButton tab="sermons" label="Sermons" icon={<MessageIcon className="w-5 h-5" />} />

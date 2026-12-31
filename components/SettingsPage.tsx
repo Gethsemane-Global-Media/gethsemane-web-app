@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { PlusCircleIcon } from './icons/PlusCircleIcon';
+import { BookmarkIcon } from './icons/BookmarkIcon';
 import { PlayCircleIcon } from './icons/PlayCircleIcon';
 import { NotificationIcon } from './icons/NotificationIcon';
 import { ShareIcon } from './icons/ShareIcon';
@@ -23,6 +24,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
   onNavigateToEditProfile,
   onNavigateToNotificationSettings,
   onNavigateToCreatePlan,
+  onNavigateToBookmarks,
 }) => {
   const [profile] = useUserProfile();
   const { user, logout } = useAuth();
@@ -35,6 +37,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
 
   const settingsItems = [
     { icon: <PlusCircleIcon />, label: 'Create Bible plans', onClick: onNavigateToCreatePlan },
+    { icon: <BookmarkIcon aria-label="" />, label: 'Saved verses, highlights and notes', onClick: onNavigateToBookmarks },
     { icon: <PlayCircleIcon />, label: 'Audio Scripture', onClick: () => {} },
     { icon: <NotificationIcon />, label: 'Reminder settings', onClick: onNavigateToNotificationSettings },
   ];

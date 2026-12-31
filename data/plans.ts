@@ -1,4 +1,5 @@
 import { Plan } from '../types';
+import { completeDetails } from '../utils/planSchedule';
 import { OLD_TESTAMENT_BOOKS, NEW_TESTAMENT_BOOKS } from './bibleBooks';
 
 const paulineEpistles = [
@@ -90,6 +91,43 @@ const psalmsJourneyPlan: Plan = {
         books: psalmBooks,
     }
 };
+
+/** Plans the app always offers, beside the ones the team publishes in Rooted. */
+export const builtInPlans: Plan[] = [
+    {
+        id: 'chronological-bible',
+        title: 'The Bible in Chronological Order',
+        description: 'read the whole Bible in a year, in the order the events happened',
+        longDescription: 'Follow the story of the Bible as it unfolded. The Psalms sit beside the events of David\'s life, the prophets beside the kings they spoke to, and the four Gospels are read together.',
+        type: 'community',
+        category: 'chronological',
+        details: completeDetails({
+            duration: '',
+            ends: '',
+            chaptersPerDay: 3,
+            books: [...OLD_TESTAMENT_BOOKS, ...NEW_TESTAMENT_BOOKS],
+            order: 'chronological',
+            pace: 'days',
+            targetDays: 365,
+        }),
+    },
+    {
+        id: 'healing-ministry',
+        title: 'The Healing Ministry of Jesus',
+        description: 'walk through every healing of Jesus in the Gospels, one each day for 30 days',
+        longDescription: 'Meet Jesus the Healer. Each day brings one healing with its parallel accounts in Matthew, Mark, Luke and John, from the nobleman\'s son to Malchus\' ear.',
+        type: 'community',
+        category: 'gospels',
+        details: completeDetails({
+            duration: '',
+            ends: '',
+            chaptersPerDay: 1,
+            books: gospelBooks,
+            order: 'healing',
+            pace: 'chapters',
+        }),
+    },
+];
 
 export const featuredCommunityPlans: Plan[] = [
     newTestamentPlan,

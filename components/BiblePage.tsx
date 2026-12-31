@@ -1,5 +1,8 @@
 import React, { useState, useMemo, useCallback, useEffect, ReactNode, Component, ErrorInfo } from 'react';
 import { BIBLE_CHAPTERS, BIBLE_BOOKS_LIST } from '../data/bibleBooks';
+import { bibleVersion } from '../hooks/useReader';
+import { PlanReadingSession } from '../types';
+import { formatPassage } from '../utils/planSchedule';
 import { getBibleText, getChapterText, searchFullBible } from '../data/bibleTextManager';
 import { ReaderPageWithErrorBoundary } from './ReaderPage';
 import ReferencesPage from './ReferencesPage';
@@ -19,18 +22,12 @@ interface BibleNavTarget {
     verse: number | null;
 }
 
-interface PlanReadingSession {
-  planId: string;
-  book: string;
-  startChapter: number;
-  endChapter: number;
-}
-
 interface BiblePageProps {
     initialTarget: BibleNavTarget | null;
     onNavigationHandled: () => void;
     planReadingSession?: PlanReadingSession | null;
     onDailyReadingComplete?: () => void;
+    onLeavePlanReading?: () => void;
 }
 
 // Error Boundary Component
@@ -72,6 +69,22 @@ class BiblePageErrorBoundary extends Component<{ children: ReactNode }, { hasErr
 const LAST_READ_KEY = 'gethsemane-last-read';
 const LEGACY_LAST_READ_KEY = 'behold-last-read';
 
+const PLAN_PLACE_KEY = 'gethsemane-plan-place';
+
+/** The same reading of the same plan, so someone who leaves halfway comes back to their place. */
+const sessionKey = (session: PlanReadingSession) =>
+    `${session.planId} ${session.passages.length} ${session.passages[0] ? formatPassage(session.passages[0]) : ''}`;
+
+const savedPlace = (session: PlanReadingSession | null): number => {
+    if (!session) return 0;
+    try {
+        const saved = JSON.parse(localStorage.getItem(PLAN_PLACE_KEY) ?? 'null');
+        return saved?.key === sessionKey(session) && session.passages[saved.index] ? saved.index : 0;
+    } catch {
+        return 0;
+    }
+};
+
 const parseChapterText = (chapterText: string): { number: string; text: string }[] => {
     if (!chapterText || typeof chapterText !== 'string') return [];
     
@@ -110,8 +123,11 @@ const BiblePage: React.FC<BiblePageProps> = ({
   onNavigationHandled,
   planReadingSession = null,
   onDailyReadingComplete,
+  onLeavePlanReading,
 }) => {
-    const [currentBook, setCurrentBook] = useState(() => {
+    const [planIndex, setPlanIndex] = useState(() => savedPlace(planReadingSession));
+    const [isWholeChapterShown, setIsWholeChapterShown] = useState(false);
+    const [ownBook, setCurrentBook] = useState<string>(() => {
         try { 
             const saved = localStorage.getItem(LAST_READ_KEY) || localStorage.getItem(LEGACY_LAST_READ_KEY); 
             if (saved) {
@@ -125,7 +141,7 @@ const BiblePage: React.FC<BiblePageProps> = ({
             return 'Genesis'; 
         }
     });
-    const [currentChapter, setCurrentChapter] = useState(() => {
+    const [ownChapter, setCurrentChapter] = useState<number>(() => {
         try { 
             const saved = localStorage.getItem(LAST_READ_KEY) || localStorage.getItem(LEGACY_LAST_READ_KEY); 
             if (saved) {
@@ -139,7 +155,7 @@ const BiblePage: React.FC<BiblePageProps> = ({
             return 1; 
         }
     });
-    const [currentVersion, setCurrentVersion] = useState('KJV');
+    const currentVersion = bibleVersion.use();
     
     const [searchQuery, setSearchQuery] = useState('');
     const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
@@ -155,11 +171,32 @@ const BiblePage: React.FC<BiblePageProps> = ({
 
     useEffect(() => {
         try {
-            localStorage.setItem(LAST_READ_KEY, JSON.stringify({ book: currentBook, chapter: currentChapter }));
+            localStorage.setItem(LAST_READ_KEY, JSON.stringify({ book: ownBook, chapter: ownChapter }));
         } catch (error) {
             console.error("Could not save last read position:", error);
         }
-    }, [currentBook, currentChapter]);
+    }, [ownBook, ownChapter]);
+
+    // A plan has its own place and leaves the reader's place in the Bible alone.
+    const passage = planReadingSession?.passages[planIndex] ?? null;
+    const currentBook = passage?.book ?? ownBook;
+    const currentChapter = passage?.chapter ?? ownChapter;
+
+    useEffect(() => {
+        setPlanIndex(savedPlace(planReadingSession));
+        setIsWholeChapterShown(false);
+    }, [planReadingSession]);
+
+    const goToPassage = useCallback((index: number) => {
+        if (!planReadingSession) return;
+        setPlanIndex(index);
+        setIsWholeChapterShown(false);
+        try {
+            localStorage.setItem(PLAN_PLACE_KEY, JSON.stringify({ key: sessionKey(planReadingSession), index }));
+        } catch {
+            // The place is only a convenience.
+        }
+    }, [planReadingSession]);
 
     useEffect(() => {
         if (initialTarget) {
@@ -169,6 +206,11 @@ const BiblePage: React.FC<BiblePageProps> = ({
     }, [initialTarget, onNavigationHandled]);
     
     useEffect(() => {
+        // Chapters can arrive out of order when someone moves on quickly.
+        let isCurrent = true;
+        const showVerses = (verses: { number: string; text: string }[]) => {
+            if (isCurrent) setParsedVerses(verses);
+        };
         const loadChapter = async () => {
             setIsLoadingChapter(true);
             try {
@@ -208,7 +250,7 @@ const BiblePage: React.FC<BiblePageProps> = ({
                         verses = [{ number: '!', text: `Text for ${currentBook} ${currentChapter} in ${currentVersion} is not available.` }];
                     }
                 }
-                setParsedVerses(verses || []);
+                showVerses(verses || []);
             } catch (error) {
                 console.error('Error loading chapter:', error);
                 // Fallback to bundled text on error
@@ -222,64 +264,67 @@ const BiblePage: React.FC<BiblePageProps> = ({
                                 const chapterTextBundled = bookData[currentChapter];
                                 if (chapterTextBundled) {
                                     const verses = parseChapterText(chapterTextBundled);
-                                    setParsedVerses(verses || []);
+                                    showVerses(verses || []);
                                 } else {
-                                    setParsedVerses([{ number: '!', text: `Chapter ${currentChapter} not found in ${currentBook}` }]);
+                                    showVerses([{ number: '!', text: `Chapter ${currentChapter} not found in ${currentBook}` }]);
                                 }
                             } else {
-                                setParsedVerses([{ number: '!', text: `Book ${currentBook} not found` }]);
+                                showVerses([{ number: '!', text: `Book ${currentBook} not found` }]);
                             }
                         } else {
-                            setParsedVerses([{ number: '!', text: `Version ${currentVersion} not found` }]);
+                            showVerses([{ number: '!', text: `Version ${currentVersion} not found` }]);
                         }
                     } else {
-                        setParsedVerses([{ number: '!', text: 'No Bible data available' }]);
+                        showVerses([{ number: '!', text: 'No Bible data available' }]);
                     }
                 } catch (fallbackError) {
                     console.error('Fallback also failed:', fallbackError);
-                    setParsedVerses([{ number: '!', text: 'Failed to load Bible text' }]);
+                    showVerses([{ number: '!', text: 'Failed to load Bible text' }]);
                 }
             } finally {
-                setIsLoadingChapter(false);
+                if (isCurrent) setIsLoadingChapter(false);
             }
         };
         loadChapter();
+        return () => {
+            isCurrent = false;
+        };
     }, [currentBook, currentChapter, currentVersion]);
 
     const totalChapters = BIBLE_CHAPTERS[currentBook] || 1;
 
-    const isPlanReading =
-      planReadingSession !== null &&
-      currentBook === planReadingSession.book;
-
-    const planChapterProgress = useMemo(() => {
-      if (!isPlanReading || !planReadingSession) return 0;
-      const total = planReadingSession.endChapter - planReadingSession.startChapter + 1;
-      const current = currentChapter - planReadingSession.startChapter + 1;
-      return Math.min(100, Math.round((current / total) * 100));
-    }, [isPlanReading, planReadingSession, currentChapter]);
+    const passages = planReadingSession?.passages ?? [];
 
     const handlePrevChapter = useCallback(() => {
-        if (isPlanReading && planReadingSession) {
-          if (currentChapter > planReadingSession.startChapter) {
-            setCurrentChapter((c) => c - 1);
-          }
-          return;
+        if (passage) {
+            if (planIndex > 0) goToPassage(planIndex - 1);
+            return;
         }
-        if (currentChapter > 1) setCurrentChapter(c => c - 1);
-    }, [currentChapter, isPlanReading, planReadingSession]);
+        if (currentChapter > 1) setCurrentChapter(currentChapter - 1);
+    }, [passage, planIndex, goToPassage, currentChapter]);
 
     const handleNextChapter = useCallback(() => {
-        if (isPlanReading && planReadingSession) {
-          if (currentChapter < planReadingSession.endChapter) {
-            setCurrentChapter((c) => c + 1);
-          } else {
-            onDailyReadingComplete?.();
-          }
-          return;
+        if (passage) {
+            if (planIndex < passages.length - 1) goToPassage(planIndex + 1);
+            else onDailyReadingComplete?.();
+            return;
         }
-        if (currentChapter < totalChapters) setCurrentChapter(c => c + 1);
-    }, [currentChapter, totalChapters, isPlanReading, planReadingSession, onDailyReadingComplete]);
+        if (currentChapter < totalChapters) setCurrentChapter(currentChapter + 1);
+    }, [passage, passages.length, planIndex, goToPassage, currentChapter, totalChapters, onDailyReadingComplete]);
+
+    const handleScrolledToVerse = useCallback(() => setScrollToVerse(null), []);
+
+    const firstVerse = passage?.from;
+    const lastVerse = passage?.to ?? passage?.from;
+    const isExcerpt = firstVerse !== undefined && lastVerse !== undefined;
+    const shownVerses = useMemo(() => {
+        if (firstVerse === undefined || lastVerse === undefined || isWholeChapterShown) return parsedVerses;
+        return parsedVerses.filter((verse) => {
+            const number = parseInt(verse.number, 10);
+            // NaN: a message such as "not available", which always shows.
+            return Number.isNaN(number) || (number >= firstVerse && number <= lastVerse);
+        });
+    }, [parsedVerses, firstVerse, lastVerse, isWholeChapterShown]);
 
     const handleSelectReference = useCallback((book: string, chapter: number, verse: number | null) => {
         setCurrentBook(book);
@@ -289,7 +334,7 @@ const BiblePage: React.FC<BiblePageProps> = ({
     }, []);
 
     const handleVersionSelect = useCallback((version: string) => {
-        setCurrentVersion(version);
+        bibleVersion.set(version);
         setIsSelectingVersion(false);
     }, []);
 
@@ -333,7 +378,7 @@ const BiblePage: React.FC<BiblePageProps> = ({
     }, []);
     
     if (isSelectingVersion) {
-      return <ReferencesPage onBack={() => setIsSelectingVersion(false)} onSelectVersion={handleVersionSelect} />;
+      return <ReferencesPage currentVersion={currentVersion} onBack={() => setIsSelectingVersion(false)} onSelectVersion={handleVersionSelect} />;
     }
     
     if (isSelectingReference) {
@@ -346,9 +391,8 @@ const BiblePage: React.FC<BiblePageProps> = ({
                 currentBook={currentBook}
                 currentChapter={currentChapter}
                 currentVersion={currentVersion}
-                totalChapters={totalChapters}
                 isLoadingChapter={isLoadingChapter}
-                parsedVerses={parsedVerses}
+                parsedVerses={shownVerses}
                 isLoadingSearch={isLoadingSearch}
                 searchResults={searchResults}
                 searchQuery={searchQuery}
@@ -364,19 +408,20 @@ const BiblePage: React.FC<BiblePageProps> = ({
                 onOpenVersionSelector={() => setIsSelectingVersion(true)}
                 onOpenReferenceSelector={() => setIsSelectingReference(true)}
                 scrollToVerse={scrollToVerse}
-                onScrolledToVerse={() => setScrollToVerse(null)}
-                isPlanReadingMode={isPlanReading}
-                planChapterProgress={planChapterProgress}
-                canGoPrevChapter={
-                  isPlanReading && planReadingSession
-                    ? currentChapter > planReadingSession.startChapter
-                    : currentChapter > 1
-                }
-                canGoNextChapter={
-                  isPlanReading && planReadingSession
-                    ? true
-                    : currentChapter < totalChapters
-                }
+                onScrolledToVerse={handleScrolledToVerse}
+                plan={passage && {
+                    position: planIndex + 1,
+                    total: passages.length,
+                    title: passage.title,
+                    excerpt: isExcerpt
+                        ? firstVerse === lastVerse ? `${firstVerse}` : `${firstVerse}-${lastVerse}`
+                        : undefined,
+                    isWholeChapterShown,
+                    onToggleWholeChapter: () => setIsWholeChapterShown((shown) => !shown),
+                    onClose: () => onLeavePlanReading?.(),
+                }}
+                canGoPrevChapter={passage ? planIndex > 0 : currentChapter > 1}
+                canGoNextChapter={passage ? true : currentChapter < totalChapters}
             />
         </>
     );

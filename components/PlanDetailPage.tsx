@@ -3,9 +3,17 @@ import { Plan } from '../types';
 import { ChevronLeftIcon } from './icons/ChevronLeftIcon';
 import { ChevronRightIcon } from './icons/ChevronRightIcon';
 import { ArrowRightIcon } from './icons/ArrowRightIcon';
-import { BIBLE_CHAPTERS, NEW_TESTAMENT_BOOKS, OLD_TESTAMENT_BOOKS } from '../data/bibleBooks';
-
-const formatChapterRange = (chapters: string) => chapters.replace('-', ' - ');
+import { readingSpeed } from '../hooks/useReader';
+import {
+  addDays,
+  describePace,
+  formatMinutes,
+  formatPassages,
+  getPlanDays,
+  getPlanToday,
+  PlanDay,
+  readingMinutes,
+} from '../utils/planSchedule';
 
 const CircularProgress: React.FC<{ percent: number }> = ({ percent }) => {
   const radius = 9;
@@ -48,78 +56,38 @@ interface PlanDetailPageProps {
   onNavigateBack: () => void;
   onNavigateToCalendar: () => void;
   onStartPlan: (plan: Plan) => void;
-  onStartReading: (book: string, chapters: string) => void;
+  isDoneToday: boolean;
+  onStartReading: () => void;
   onJoinPlan?: (plan: Plan) => void;
+  /** Open the editor: to change a plan of one's own, or to set another pace before joining. */
+  onEditPlan: (plan: Plan) => void;
 }
 
-const generateReadingSchedule = (plan: Plan): string[] => {
-    const schedule: string[] = [];
-    if (!plan.details.books) return [];
+const DayRow: React.FC<{ label: string; day: PlanDay; minutes: number; isHealing: boolean }> = ({ label, day, minutes, isHealing }) => (
+  <li className="flex justify-between gap-4 py-3">
+    <span className="min-w-0">
+      <span className="block text-sm text-brand-secondary">{label}{isHealing && `, ${day.titles.join(', ')}`}</span>
+      <span className="block font-medium text-brand-dark">{formatPassages(day.passages)}</span>
+    </span>
+    <span className="shrink-0 text-sm text-brand-secondary">{formatMinutes(minutes)}</span>
+  </li>
+);
 
-    let currentChapter = 1;
-    let currentBookIndex = 0;
-    let chaptersReadInDay = 0;
-    let dailyReading = '';
+const PlanDetailPage: React.FC<PlanDetailPageProps> = ({ plan, isDoneToday, onNavigateBack, onNavigateToCalendar, onStartPlan, onStartReading, onJoinPlan, onEditPlan }) => {
+  const savedSpeed = readingSpeed.use().wordsPerMinute;
+  const speed = plan.details.wordsPerMinute || savedSpeed;
+  const today = useMemo(() => getPlanToday(plan), [plan]);
+  const days = useMemo(() => today?.days ?? getPlanDays(plan.details), [plan, today]);
+  const isHealing = plan.details.order === 'healing';
 
-    while (currentBookIndex < plan.details.books.length) {
-        const bookName = plan.details.books[currentBookIndex];
-        const totalChapters = BIBLE_CHAPTERS[bookName] || 0;
-        
-        if (currentChapter > totalChapters) {
-            currentBookIndex++;
-            currentChapter = 1;
-            continue;
-        }
-
-        const chaptersLeftInBook = totalChapters - currentChapter + 1;
-        const chaptersToReadInBook = Math.min(chaptersLeftInBook, plan.details.chaptersPerDay - chaptersReadInDay);
-        
-        const startChapter = currentChapter;
-        const endChapter = currentChapter + chaptersToReadInBook - 1;
-
-        if (dailyReading) dailyReading += '; ';
-        dailyReading += `${bookName} ${startChapter}`;
-        if (endChapter > startChapter) {
-            dailyReading += `-${endChapter}`;
-        }
-
-        chaptersReadInDay += chaptersToReadInBook;
-        currentChapter = endChapter + 1;
-
-        if (chaptersReadInDay >= plan.details.chaptersPerDay) {
-            schedule.push(dailyReading);
-            dailyReading = '';
-            chaptersReadInDay = 0;
-        }
-
-        if (currentChapter > totalChapters) {
-            currentBookIndex++;
-            currentChapter = 1;
-        }
-    }
-    
-    if (dailyReading) {
-        schedule.push(dailyReading);
-    }
-
-    return schedule;
-};
-
-
-const PlanDetailPage: React.FC<PlanDetailPageProps> = ({ plan, onNavigateBack, onNavigateToCalendar, onStartPlan, onStartReading, onJoinPlan }) => {
-  const readingSchedule = useMemo(() => generateReadingSchedule(plan), [plan]);
-
-  const formatDate = (date: Date) => {
-    const month = date.toLocaleString('default', { month: 'long' });
-    const day = date.getDate();
-    return `${month}, day ${day}`;
-  };
+  const formatDate = (date: Date) =>
+    date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
   const isCommunity = plan.type === 'community';
   const formatParticipantCount = (count: number) =>
     count >= 1000 ? `${(count / 1000).toFixed(1)}k` : String(count);
 
-  if (!plan.startDate) {
+  if (!today) {
     return (
       <>
         <PlanDetailHeader onNavigateBack={onNavigateBack} />
@@ -153,8 +121,8 @@ const PlanDetailPage: React.FC<PlanDetailPageProps> = ({ plan, onNavigateBack, o
               <span className="text-brand-dark font-medium">{plan.details.duration}</span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-brand-secondary">Chapters per day</span>
-              <span className="text-brand-dark font-medium">{plan.details.chaptersPerDay}</span>
+              <span className="text-brand-secondary">Pace</span>
+              <span className="text-brand-dark font-medium">{describePace(plan.details)}</span>
             </div>
             <button
               onClick={onNavigateToCalendar}
@@ -165,7 +133,16 @@ const PlanDetailPage: React.FC<PlanDetailPageProps> = ({ plan, onNavigateBack, o
             </button>
           </div>
 
-          <div className="flex-grow min-h-[8rem]" />
+          <section className="mt-8">
+            <h2 className="text-base font-medium text-brand-accent">First days</h2>
+            <ol className="mt-1 divide-y divide-gray-200">
+              {days.slice(0, 3).map((day, i) => (
+                <DayRow key={i} label={`Day ${i + 1}`} day={day} minutes={readingMinutes(day.words, speed)} isHealing={isHealing} />
+              ))}
+            </ol>
+          </section>
+
+          <div className="flex-grow min-h-[2rem]" />
 
           <button
             onClick={() => isCommunity && onJoinPlan ? onJoinPlan(plan) : onStartPlan(plan)}
@@ -173,40 +150,21 @@ const PlanDetailPage: React.FC<PlanDetailPageProps> = ({ plan, onNavigateBack, o
           >
             {isCommunity ? 'Join Plan' : 'Start Plan'}
           </button>
+          <button
+            onClick={() => onEditPlan(plan)}
+            className="w-full py-3 text-base font-semibold text-brand-primary underline cursor-pointer"
+          >
+            {isCommunity ? 'Set my own time and pace' : 'Edit plan'}
+          </button>
         </main>
       </>
     );
   }
 
   // Active Plan View
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const planStartDate = new Date(plan.startDate);
-  planStartDate.setHours(0, 0, 0, 0);
-
-  const dayOfPlan = Math.floor((today.getTime() - planStartDate.getTime()) / (1000 * 60 * 60 * 24));
-  const todaysReading = dayOfPlan >= 0 && dayOfPlan < readingSchedule.length ? readingSchedule[dayOfPlan] : null;
-
-  let book = '';
-  let chapters = '';
-  if (todaysReading) {
-      const readingParts = todaysReading.split('; ');
-      const firstReading = readingParts[0];
-      const parts = firstReading.split(' ');
-      book = parts.slice(0, -1).join(' ');
-      chapters = parts[parts.length - 1];
-  }
-
-  const durationInDays = readingSchedule.length;
-  const endDate = new Date(planStartDate);
-  endDate.setDate(endDate.getDate() + durationInDays - 1);
-
+  const { status, day: todaysDay, index } = today;
   const progress = plan.progress || 0;
-  const testament = NEW_TESTAMENT_BOOKS.includes(book)
-    ? 'New testament'
-    : OLD_TESTAMENT_BOOKS.includes(book)
-      ? 'Old testament'
-      : '';
+  const comingUp = days.slice(Math.max(0, index + 1), Math.max(0, index + 1) + 3);
 
   return (
     <>
@@ -220,12 +178,12 @@ const PlanDetailPage: React.FC<PlanDetailPageProps> = ({ plan, onNavigateBack, o
 
         <div className="mt-10 space-y-5">
           <div className="flex justify-between items-center">
-            <span className="text-brand-secondary">Present day</span>
-            <span className="text-brand-dark font-medium">{formatDate(today)}</span>
+            <span className="text-brand-secondary">Pace</span>
+            <span className="text-brand-dark font-medium">{describePace(plan.details)}</span>
           </div>
           <div className="flex justify-between items-center">
             <span className="text-brand-secondary">Ends</span>
-            <span className="text-brand-dark font-medium">{formatDate(endDate)}</span>
+            <span className="text-brand-dark font-medium">{formatDate(today.endDate)}</span>
           </div>
           <div className="flex justify-between items-center">
             <span className="text-brand-secondary">Percentage completed</span>
@@ -238,43 +196,78 @@ const PlanDetailPage: React.FC<PlanDetailPageProps> = ({ plan, onNavigateBack, o
             <span>View calendar</span>
             <ChevronRightIcon className="text-brand-green" />
           </button>
+          {status !== 'finished' && (
+            <button
+              onClick={() => onEditPlan(plan)}
+              className="flex justify-between items-center w-full text-brand-green font-medium pt-1 cursor-pointer"
+            >
+              <span>Edit plan</span>
+              <ChevronRightIcon className="text-brand-green" />
+            </button>
+          )}
         </div>
 
         <section className="mt-10">
           <h2 className="text-base font-medium text-brand-accent">Today&apos;s task</h2>
           <div className="mt-3 bg-brand-primary p-5 rounded-card-lg text-white min-h-[200px] flex flex-col">
-            {todaysReading ? (
+            {todaysDay ? (
               <>
-                <div className="inline-block self-start bg-brand-accent text-white text-xs font-semibold px-3 py-1 rounded-pill">
-                  Day {dayOfPlan + 1}
+                <div className="flex items-center justify-between gap-3">
+                  <span className="bg-brand-accent text-white text-xs font-semibold px-3 py-1 rounded-pill">Day {today.dayNumber}</span>
+                  <span className="text-sm text-white/80">{formatMinutes(readingMinutes(todaysDay.words, speed))}</span>
                 </div>
-                <p className="text-3xl font-bold mt-4 leading-tight">{book}</p>
-                <p className="text-3xl font-bold leading-tight">{formatChapterRange(chapters)}</p>
+                <p className="text-2xl font-bold mt-4 leading-snug">{formatPassages(todaysDay.passages)}</p>
+                {todaysDay.titles.length > 0 && <p className="mt-2 text-sm text-white/80">{todaysDay.titles.join(', ')}</p>}
 
                 <div className="flex justify-between items-end mt-auto pt-8">
-                  <div>
-                    <p className="text-sm text-gray-300">{testament}</p>
-                    <div className="flex items-center gap-2 mt-2">
-                      <CircularProgress percent={progress} />
-                      <span className="text-sm font-medium">{progress}%</span>
-                    </div>
+                  <div className="flex items-center gap-2">
+                    <CircularProgress percent={progress} />
+                    <span className="text-sm font-medium">{isDoneToday ? 'Done for today' : `${progress}%`}</span>
                   </div>
                   <button
-                    onClick={() => onStartReading(book, chapters)}
-                    className="w-12 h-12 rounded-full border-2 border-white flex items-center justify-center text-white shrink-0 hover:bg-white/10 transition-colors"
-                    aria-label="Start today's reading"
+                    onClick={onStartReading}
+                    className="w-12 h-12 rounded-full border-2 border-white flex items-center justify-center text-white shrink-0 hover:bg-white/10 transition-colors cursor-pointer"
+                    aria-label={isDoneToday ? "Read today's reading again" : "Start today's reading"}
                   >
                     <ArrowRightIcon size={22} />
                   </button>
                 </div>
               </>
-            ) : (
+            ) : status === 'upcoming' ? (
               <div className="flex flex-col justify-center flex-grow">
-                <p className="text-2xl font-bold">Plan completed!</p>
+                <p className="text-2xl font-bold">Next reading: {formatDate(today.startDate)}</p>
+                {days[0] && <p className="mt-2 text-white/80">{formatPassages(days[0].passages)}</p>}
+              </div>
+            ) : (
+              <div className="flex flex-col items-start justify-center flex-grow">
+                <p className="text-2xl font-bold">{progress >= 100 ? 'Plan completed!' : 'This plan has ended'}</p>
+                <button onClick={() => onStartPlan(plan)} className="mt-4 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-brand-primary cursor-pointer">
+                  Start again
+                </button>
               </div>
             )}
           </div>
         </section>
+
+        {comingUp.length > 0 && (
+          <section className="mt-8">
+            <h2 className="text-base font-medium text-brand-accent">Coming up</h2>
+            <ol className="mt-1 divide-y divide-gray-200">
+              {comingUp.map((day, i) => {
+                const place = Math.max(0, index + 1) + i;
+                return (
+                  <DayRow
+                    key={place}
+                    label={formatDate(addDays(today.startDate, place))}
+                    day={day}
+                    minutes={readingMinutes(day.words, speed)}
+                    isHealing={isHealing}
+                  />
+                );
+              })}
+            </ol>
+          </section>
+        )}
       </main>
     </>
   );
