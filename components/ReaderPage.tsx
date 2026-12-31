@@ -15,12 +15,17 @@ import { ChevronLeftIcon } from './icons/ChevronLeftIcon';
 import { ChevronRightIcon } from './icons/ChevronRightIcon';
 import { PlayIcon } from './icons/PlayIcon';
 import { PauseIcon } from './icons/PauseIcon';
-import { SettingsIcon } from './icons/SettingsIcon';
-import { useBookmarks } from '../hooks/useBookmarks';
-import { Bookmark } from '../types';
-import VerseActionMenu from './VerseActionMenu';
-import { Note } from '../types';
 import { EditIcon } from './icons/EditIcon';
+import { BookmarkIcon } from './icons/BookmarkIcon';
+import { useBookmarks } from '../hooks/useBookmarks';
+import { highlights, noteFor, notes } from '../hooks/useReader';
+import { useChapterSwipe } from '../hooks/useChapterSwipe';
+import { highlightBackground } from '../data/readerThemes';
+import { Bookmark } from '../types';
+import { VerseSheet } from './reader/VerseSheet';
+import { DisplaySheet } from './reader/DisplaySheet';
+import { NoteSheet } from './reader/NoteSheet';
+import { CompareSheet } from './reader/CompareSheet';
 
 interface ReaderPageErrorBoundaryState {
   hasError: boolean;
@@ -75,11 +80,23 @@ interface SearchResult {
   text: string;
 }
 
+/** Where the reader is in today's plan reading. */
+export interface PlanProgress {
+  /** Counted from 1. */
+  position: number;
+  total: number;
+  title?: string;
+  /** Set when only some verses of the chapter belong to the plan. */
+  excerpt?: string;
+  isWholeChapterShown: boolean;
+  onToggleWholeChapter: () => void;
+  onClose: () => void;
+}
+
 interface ReaderPageProps {
   currentBook: string;
   currentChapter: number;
   currentVersion: string;
-  totalChapters: number;
   isLoadingChapter: boolean;
   parsedVerses: { number: string; text: string }[];
   isLoadingSearch: boolean;
@@ -98,18 +115,25 @@ interface ReaderPageProps {
   onOpenReferenceSelector: () => void;
   scrollToVerse: number | null;
   onScrolledToVerse: () => void;
-  isPlanReadingMode?: boolean;
-  planChapterProgress?: number;
+  plan?: PlanProgress | null;
   canGoPrevChapter?: boolean;
   canGoNextChapter?: boolean;
 }
 
+const FONT_SIZE_KEY = 'behold-font-size';
+const FONT_SIZES = ['text-base', 'text-lg', 'text-xl', 'text-2xl', 'text-3xl'];
+
+const TextSettingsIcon = () => (
+  <span className="flex items-baseline font-semibold leading-none" aria-hidden="true">
+    <span className="text-sm">A</span>
+    <span className="text-xl">A</span>
+  </span>
+);
 
 export default function ReaderPage({
   currentBook,
   currentChapter,
   currentVersion,
-  totalChapters,
   isLoadingChapter,
   parsedVerses = [], // Add default empty array
   isLoadingSearch,
@@ -128,212 +152,96 @@ export default function ReaderPage({
   onOpenReferenceSelector,
   scrollToVerse,
   onScrolledToVerse,
-  isPlanReadingMode = false,
-  planChapterProgress = 0,
+  plan = null,
   canGoPrevChapter = true,
   canGoNextChapter = true,
 }: ReaderPageProps) {
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [openSheet, setOpenSheet] = useState<'display' | 'note' | 'compare' | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [selectedVerse, setSelectedVerse] = useState<{ verse: Bookmark, element: HTMLElement } | null>(null);
-  const [bookmarks, addBookmark, removeBookmark, isBookmarked] = useBookmarks();
-  const [notes, setNotes] = useState<Note[]>(() => {
-    try {
-      const item = window.localStorage.getItem('behold-notes');
-      return item ? JSON.parse(item) : [];
-    } catch {
-      return [];
-    }
-  });
-  const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
-  const [noteDraft, setNoteDraft] = useState('');
-  const noteTextareaRef = useRef<HTMLTextAreaElement>(null);
-
-  const applyFormat = (type: 'bold' | 'italic') => {
-    if (!noteTextareaRef.current) return;
-    const textarea = noteTextareaRef.current;
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const selectedText = noteDraft.slice(start, end);
-    const wrapper = type === 'bold' ? '**' : '*';
-    const newText = noteDraft.slice(0, start) + wrapper + selectedText + wrapper + noteDraft.slice(end);
-    setNoteDraft(newText);
-    // Restore selection inside wrappers
-    setTimeout(() => {
-      textarea.selectionStart = start + wrapper.length;
-      textarea.selectionEnd = end + wrapper.length;
-      textarea.focus();
-    }, 0);
-  };
-  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [selectedNumbers, setSelectedNumbers] = useState<number[]>([]);
+  const [foundVerse, setFoundVerse] = useState<number | null>(null);
+  const [, , , isBookmarked] = useBookmarks();
+  const savedHighlights = highlights.use();
+  const savedNotes = notes.use();
 
   const mainRef = useRef<HTMLElement>(null);
-  // Flags the scrollToVerse reset we trigger ourselves (highlight fade) so the
-  // "scroll to top" effect below does not treat it as a new scripture location.
-  const preserveScrollOnVerseClearRef = useRef(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const settingsDropdownRef = useRef<HTMLDivElement>(null);
-  const readerContentRef = useRef<HTMLDivElement>(null);
 
-  const FONT_SIZE_KEY = 'behold-font-size';
-  const FONT_SIZES = ['text-base', 'text-lg', 'text-xl', 'text-2xl'];
   const [fontSizeIndex, setFontSizeIndex] = useState(() => {
-      try {
-          const saved = localStorage.getItem(FONT_SIZE_KEY);
-          return saved ? parseInt(saved, 10) : 1;
-      } catch {
-          return 1;
-      }
+    try {
+      const saved = parseInt(localStorage.getItem(FONT_SIZE_KEY) ?? '', 10);
+      return FONT_SIZES[saved] ? saved : 1;
+    } catch {
+      return 1;
+    }
   });
 
   useEffect(() => {
-      localStorage.setItem(FONT_SIZE_KEY, fontSizeIndex.toString());
+    localStorage.setItem(FONT_SIZE_KEY, fontSizeIndex.toString());
   }, [fontSizeIndex]);
 
-  const increaseFontSize = () => setFontSizeIndex(prev => Math.min(prev + 1, FONT_SIZES.length - 1));
-  const decreaseFontSize = () => setFontSizeIndex(prev => Math.max(prev - 1, 0));
-  const fontSizeClass = FONT_SIZES[fontSizeIndex];
-  
-  const handleVerseClick = (verse: { number: string; text: string }, event: React.MouseEvent<HTMLDivElement>) => {
-    try {
-      if (!verse || !verse.number || !verse.text) {
-        console.warn('Invalid verse data:', verse);
-        return;
-      }
-      
-      const verseData: Bookmark = {
+  // One place for everything that belongs to a chapter, so a plan that goes from
+  // one passage to another in the same chapter also starts at the top.
+  const place = `${currentBook} ${currentChapter} ${plan?.position ?? ''}`;
+
+  const selectedVerses = useMemo<Bookmark[]>(
+    () =>
+      parsedVerses
+        .filter((verse) => selectedNumbers.includes(parseInt(verse.number, 10)))
+        .map((verse) => ({
           book: currentBook,
           chapter: currentChapter,
           verse: parseInt(verse.number, 10),
-          text: verse.text
-      };
-      setSelectedVerse({ verse: verseData, element: event.currentTarget });
-    } catch (error) {
-      console.error('Error in handleVerseClick:', error);
-    }
-  };
-  
-  const handleToggleBookmark = () => {
-    if (selectedVerse) {
-        isBookmarked(selectedVerse.verse) ? removeBookmark(selectedVerse.verse) : addBookmark(selectedVerse.verse);
-    }
-  };
+          text: verse.text,
+        })),
+    [parsedVerses, selectedNumbers, currentBook, currentChapter]
+  );
+  const selectedNote = selectedVerses.map((verse) => noteFor(savedNotes, verse)).find(Boolean);
 
-  const getNoteForVerse = (book: string, chapter: number, verse: number) =>
-    notes.find(n => n.book === book && n.chapter === chapter && n.verse === verse);
+  const clearSelection = useCallback(() => {
+    setSelectedNumbers([]);
+    setOpenSheet(null);
+  }, []);
 
-  const handleOpenNote = () => {
-    if (selectedVerse) {
-      const note = getNoteForVerse(selectedVerse.verse.book, selectedVerse.verse.chapter, selectedVerse.verse.verse);
-      setNoteDraft(note ? note.text : '');
-      setEditingNoteId(note ? note.id : null);
-      setIsNoteModalOpen(true);
-    }
-  };
-  const handleSaveNote = () => {
-    if (!selectedVerse) return;
-    const { book, chapter, verse } = selectedVerse.verse;
-    let updatedNotes;
-    if (editingNoteId) {
-      updatedNotes = notes.map(n => n.id === editingNoteId ? { ...n, text: noteDraft, updatedAt: new Date().toISOString() } : n);
-    } else {
-      const newNote: Note = {
-        id: `${book}-${chapter}-${verse}-${Date.now()}`,
-        book, chapter, verse, text: noteDraft,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-      updatedNotes = [...notes, newNote];
-    }
-    setNotes(updatedNotes);
-    window.localStorage.setItem('behold-notes', JSON.stringify(updatedNotes));
-    setIsNoteModalOpen(false);
-    setEditingNoteId(null);
-    setNoteDraft('');
-    setSelectedVerse(null);
-  };
-  const handleDeleteNote = () => {
-    if (!editingNoteId) return;
-    const updatedNotes = notes.filter(n => n.id !== editingNoteId);
-    setNotes(updatedNotes);
-    window.localStorage.setItem('behold-notes', JSON.stringify(updatedNotes));
-    setIsNoteModalOpen(false);
-    setEditingNoteId(null);
-    setNoteDraft('');
-    setSelectedVerse(null);
-  };
+  const toggleVerse = (number: number) =>
+    setSelectedNumbers((previous) =>
+      previous.includes(number) ? previous.filter((item) => item !== number) : [...previous, number]
+    );
 
+  // A new chapter starts at the top, with nothing selected.
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0 });
+    clearSelection();
+    setFoundVerse(null);
+  }, [place, clearSelection]);
 
-  // Scroll to and highlight selected verse once chapter verses are fully parsed
+  // Verses of another version have the same numbers but other words.
+  useEffect(clearSelection, [currentVersion, clearSelection]);
+
+  // Go to a chosen verse once its chapter is on the page. This happens once, so it
+  // never pulls the page back while someone is already reading.
   useEffect(() => {
     if (scrollToVerse === null || isLoadingChapter || parsedVerses.length === 0) return;
-
-    // Small timeout to guarantee DOM repaint
-    const scrollTimer = setTimeout(() => {
-      const verseElement = document.getElementById(`verse-${scrollToVerse}`);
-      if (verseElement) {
-        verseElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        verseElement.classList.add(
-          'bg-amber-100',
-          'dark:bg-amber-950/60',
-          'ring-2',
-          'ring-brand-green/60',
-          'rounded-xl',
-          'p-2.5',
-          'transition-all',
-          'duration-700'
-        );
-        const clearTimer = setTimeout(() => {
-          verseElement.classList.remove('bg-amber-100', 'dark:bg-amber-950/60', 'ring-2', 'ring-brand-green/60');
-          preserveScrollOnVerseClearRef.current = true;
-          onScrolledToVerse();
-        }, 3500);
-        return () => clearTimeout(clearTimer);
-      }
+    const timer = window.setTimeout(() => {
+      document.getElementById(`verse-${scrollToVerse}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setFoundVerse(scrollToVerse);
+      onScrolledToVerse();
     }, 120);
-
-    return () => clearTimeout(scrollTimer);
+    return () => window.clearTimeout(timer);
   }, [scrollToVerse, isLoadingChapter, parsedVerses, onScrolledToVerse]);
 
-  // Swipe gesture navigation
-  useEffect(() => {
-    const container = mainRef.current;
-    if (!container) return;
-    let touchStartX = 0;
-    const threshold = 50; // px
-
-    const handleTouchStart = (e: TouchEvent) => {
-      touchStartX = e.touches[0].clientX;
-    };
-    const handleTouchEnd = (e: TouchEvent) => {
-      const touchEndX = e.changedTouches[0].clientX;
-      const diff = touchEndX - touchStartX;
-      if (Math.abs(diff) < threshold) return;
-      if (diff < 0) {
-        // swipe left -> next chapter
-        handleNextChapter();
-      } else {
-        // swipe right -> previous chapter
-        handlePrevChapter();
-      }
-    };
-
-    container.addEventListener('touchstart', handleTouchStart, { passive: true });
-    container.addEventListener('touchend', handleTouchEnd, { passive: true });
-
-    return () => {
-      container.removeEventListener('touchstart', handleTouchStart);
-      container.removeEventListener('touchend', handleTouchEnd);
-    };
-  }, [handleNextChapter, handlePrevChapter]);
-
-  useEffect(() => {
-    if (scrollToVerse === null && !preserveScrollOnVerseClearRef.current) {
-      mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  const isLastInPlan = plan !== null && plan.position === plan.total;
+  useChapterSwipe(
+    mainRef,
+    !isSearching && !isLoadingChapter && selectedNumbers.length === 0 && openSheet === null,
+    // A swipe never finishes the day's reading; that takes the button.
+    () => {
+      if (canGoNextChapter && !isLastInPlan) handleNextChapter();
+    },
+    () => {
+      if (canGoPrevChapter) handlePrevChapter();
     }
-    preserveScrollOnVerseClearRef.current = false;
-    setSelectedVerse(null); // Close popover on chapter change
-  }, [currentBook, currentChapter, scrollToVerse]);
+  );
 
   useEffect(() => {
     if (isSearching) searchInputRef.current?.focus();
@@ -341,17 +249,7 @@ export default function ReaderPage({
 
   useEffect(() => {
     return () => { if (speechSynthesis.speaking) speechSynthesis.cancel(); };
-  }, [currentBook, currentChapter]);
-
-  useEffect(() => {
-    const closeDropdowns = (e: MouseEvent) => {
-      if (isSettingsOpen && settingsDropdownRef.current && !settingsDropdownRef.current.contains(e.target as Node)) {
-        setIsSettingsOpen(false);
-      }
-    };
-    window.addEventListener('mousedown', closeDropdowns);
-    return () => window.removeEventListener('mousedown', closeDropdowns);
-  }, [isSettingsOpen]);
+  }, [place]);
 
   const highlightedResults = useMemo(() => searchResults.map(r => ({ ...r, html: highlightText(r.text, searchQuery) })), [searchResults, searchQuery, highlightText]);
   const onSearchSubmit = useCallback((e: React.FormEvent) => { e.preventDefault(); performSearch(); }, [performSearch]);
@@ -378,211 +276,198 @@ export default function ReaderPage({
     }
   }, [isPlaying, parsedVerses]);
 
+  const versionButton = (
+    <button
+      onClick={onOpenVersionSelector}
+      className="rounded-full border border-reader-border bg-reader-surface px-4 py-1.5 text-sm font-semibold text-reader-muted cursor-pointer"
+      aria-label={`Select Bible version, current is ${currentVersion}`}
+    >
+      {currentVersion}
+    </button>
+  );
+  const displayButton = (
+    <button onClick={() => setOpenSheet('display')} className="p-2 text-reader-accent cursor-pointer" aria-label="Color scheme and text size">
+      <TextSettingsIcon />
+    </button>
+  );
+
   return (
-    <div className="flex-grow flex flex-col h-screen bg-brand-bg">
+    <div className="flex-grow flex flex-col h-screen bg-reader-bg text-reader-text">
       {isSearching ? (
         <header className="flex items-center p-6 h-20 shrink-0">
           <form role="search" onSubmit={onSearchSubmit} className="relative w-full">
-            <div className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-secondary pointer-events-none"><SearchIcon /></div>
-            <input ref={searchInputRef} type="search" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} aria-label={`Search in ${currentVersion}`} className="w-full pl-12 pr-12 py-3.5 bg-white rounded-full border border-gray-300 focus:ring-2 focus:ring-brand-accent focus:outline-none text-lg" autoFocus />
-            <button type="button" onClick={handleCancelSearch} className="absolute right-4 top-1/2 -translate-y-1/2 text-brand-secondary p-1" aria-label="Close search"><CloseIcon /></button>
+            <div className="absolute left-4 top-1/2 -translate-y-1/2 text-reader-muted pointer-events-none"><SearchIcon /></div>
+            <input ref={searchInputRef} type="search" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} aria-label={`Search in ${currentVersion}`} className="w-full pl-12 pr-12 py-3.5 bg-reader-surface text-reader-text rounded-full border border-reader-border focus:ring-2 focus:ring-reader-accent focus:outline-none text-lg" autoFocus />
+            <button type="button" onClick={handleCancelSearch} className="absolute right-4 top-1/2 -translate-y-1/2 text-reader-muted p-1" aria-label="Close search"><CloseIcon /></button>
           </form>
         </header>
-      ) : isPlanReadingMode ? (
+      ) : plan ? (
         <header className="shrink-0 px-6 pt-4 pb-4">
-          <div className="flex justify-between items-center text-brand-primary">
-            <span className="text-xl font-semibold">{currentBook}</span>
-            <span className="text-xl font-semibold">{currentChapter}</span>
-            <button
-              onClick={onOpenVersionSelector}
-              className="text-base font-semibold px-3 py-1 bg-white rounded-full border border-gray-200"
-              aria-label={`Select Bible version, current is ${currentVersion}`}
-            >
-              {currentVersion}
+          <div className="flex items-center gap-2">
+            <button onClick={plan.onClose} className="-ml-2 p-2 text-reader-muted cursor-pointer" aria-label="Leave plan reading">
+              <CloseIcon size={22} aria-label="" />
             </button>
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate text-xl font-semibold text-reader-accent">
+                {currentBook} {currentChapter}{plan.excerpt ? `:${plan.excerpt}` : ''}
+              </h1>
+              {plan.title && <p className="truncate text-sm text-reader-muted">{plan.title}</p>}
+            </div>
+            {displayButton}
+            {versionButton}
           </div>
-          <div className="mt-3 h-1.5 w-full bg-gray-200 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-brand-green rounded-full transition-all duration-300"
-              style={{ width: `${planChapterProgress}%` }}
-            />
+          <div className="mt-3 flex items-center gap-3">
+            <div className="h-1.5 flex-1 rounded-full bg-reader-border overflow-hidden">
+              <div
+                className="h-full bg-reader-accent rounded-full transition-all duration-300"
+                style={{ width: `${Math.round((plan.position / plan.total) * 100)}%` }}
+              />
+            </div>
+            <span className="text-xs text-reader-muted">{plan.position} of {plan.total}</span>
           </div>
         </header>
       ) : null}
 
-      <main ref={mainRef} className="flex-grow p-6 overflow-y-auto pb-40 lg:pb-28" onClick={() => selectedVerse && setSelectedVerse(null)}>
+      <main ref={mainRef} style={{ touchAction: 'pan-y pinch-zoom' }} className={`flex-grow p-6 overflow-y-auto ${selectedVerses.length > 0 ? 'pb-80' : 'pb-48 lg:pb-32'}`}>
         {isSearching ? (
           <>
-            {isLoadingSearch && <div className="text-center py-10 text-brand-secondary">Searching…</div>}
+            {isLoadingSearch && <div className="text-center py-10 text-reader-muted">Searching…</div>}
             {!isLoadingSearch && (
               <div className="space-y-4">
-                {searchResults.length > 0 && <p aria-live="polite" className="text-brand-secondary text-sm mb-4">Found {searchResults.length} result{searchResults.length > 1 ? 's' : ''} for “{searchQuery}”</p>}
+                {searchResults.length > 0 && <p aria-live="polite" className="text-reader-muted text-sm mb-4">Found {searchResults.length} result{searchResults.length > 1 ? 's' : ''} for “{searchQuery}”</p>}
                 {highlightedResults.map((result, index) => (
-                  <button key={`${result.book}-${result.chapter}-${result.verse}-${index}`} onClick={() => handleResultClick(result)} className="w-full text-left bg-white p-4 rounded-xl border border-gray-100 shadow-sm hover:bg-gray-50 transition-colors">
-                    <p className="font-semibold text-brand-dark">{result.book} {result.chapter}:{result.verse}</p>
-                    <p className="mt-2 text-brand-secondary text-base leading-relaxed" dangerouslySetInnerHTML={{ __html: result.html }} />
+                  <button key={`${result.book}-${result.chapter}-${result.verse}-${index}`} onClick={() => handleResultClick(result)} className="w-full text-left bg-reader-surface p-4 rounded-xl border border-reader-border cursor-pointer">
+                    <p className="font-semibold text-reader-text">{result.book} {result.chapter}:{result.verse}</p>
+                    <p className="mt-2 text-reader-muted text-base leading-relaxed" dangerouslySetInnerHTML={{ __html: result.html }} />
                   </button>
                 ))}
-                {searchQuery && searchResults.length === 0 && <p className="text-center py-10 text-brand-secondary">No results found.</p>}
+                {searchQuery && searchResults.length === 0 && <p className="text-center py-10 text-reader-muted">No results found.</p>}
               </div>
             )}
           </>
         ) : (
-          <div ref={readerContentRef} className="relative">
-            {selectedVerse && (
-              <VerseActionMenu 
-                verse={selectedVerse.verse}
-                targetElement={selectedVerse.element}
-                onClose={() => setSelectedVerse(null)}
-                isBookmarked={isBookmarked(selectedVerse.verse)}
-                onToggleBookmark={handleToggleBookmark}
-                onOpenNote={handleOpenNote}
-              />
-            )}
-            {!isPlanReadingMode && (
-              <div className="flex justify-between items-center mb-6">
-                <button onClick={onOpenReferenceSelector} className="flex items-center gap-2 text-2xl font-medium text-brand-primary whitespace-nowrap shrink-0" aria-label={`Select book and chapter, current is ${currentBook} ${currentChapter}`}>
-                  <span>{currentBook} {currentChapter}</span>
-                  <ChevronDownIcon />
+          <div className="relative">
+            {!plan && (
+              <div className="flex justify-between items-center gap-2 mb-6">
+                <button onClick={onOpenReferenceSelector} className="flex min-w-0 items-center gap-2 text-2xl font-medium text-reader-accent cursor-pointer" aria-label={`Select book and chapter, current is ${currentBook} ${currentChapter}`}>
+                  <span className="truncate">{currentBook} {currentChapter}</span>
+                  <span className="shrink-0"><ChevronDownIcon /></span>
                 </button>
-                <div className="flex items-center gap-2">
-                  <button onClick={onOpenVersionSelector} className="border border-brand-secondary text-brand-secondary px-4 py-1 rounded-full text-sm" aria-label={`Select Bible version, current is ${currentVersion}`}>{currentVersion}</button>
-                  <div ref={settingsDropdownRef} className="relative">
-                      <button onClick={() => setIsSettingsOpen(p => !p)} className="text-brand-primary p-2" aria-label="Open reader settings" aria-haspopup="true" aria-expanded={isSettingsOpen}><SettingsIcon /></button>
-                      {isSettingsOpen && (
-                           <div className="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border z-10 p-4">
-                              <label className="text-sm font-medium text-brand-secondary mb-2 block text-center">Font Size</label>
-                              <div className="flex items-center justify-around">
-                                  <button onClick={decreaseFontSize} disabled={fontSizeIndex === 0} className="w-10 h-10 flex items-center justify-center rounded-lg bg-gray-100 disabled:opacity-50 text-lg" aria-label="Decrease font size">A-</button>
-                                  <button onClick={increaseFontSize} disabled={fontSizeIndex === FONT_SIZES.length - 1} className="w-10 h-10 flex items-center justify-center rounded-lg bg-gray-100 disabled:opacity-50 text-lg" aria-label="Increase font size">A+</button>
-                              </div>
-                          </div>
-                      )}
-                  </div>
-                  <button onClick={() => onSearchingChange(true)} className="p-2.5 bg-white rounded-full border border-gray-200 text-brand-primary hover:bg-gray-50 transition-colors shadow-2xs" aria-label="Search Bible"><SearchIcon size={20} /></button>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {versionButton}
+                  {displayButton}
+                  <button onClick={() => onSearchingChange(true)} className="p-2.5 bg-reader-surface rounded-full border border-reader-border text-reader-accent cursor-pointer" aria-label="Search Bible"><SearchIcon size={20} /></button>
                 </div>
               </div>
             )}
             
             {isLoadingChapter ? (
-                <div className="text-center py-10 text-brand-secondary">
-                    <div className="animate-pulse flex space-x-4 w-full">
-                        <div className="flex-1 space-y-4 py-1">
-                          <div className="h-4 bg-gray-200 rounded w-3/4 mx-auto"></div>
-                          <div className="h-4 bg-gray-200 rounded w-5/6 mx-auto"></div>
-                          <div className="h-4 bg-gray-200 rounded w-4/5 mx-auto"></div>
-                          <div className="h-4 bg-gray-200 rounded w-5/6 mx-auto"></div>
-                        </div>
+                <div className="text-center py-10 text-reader-muted">
+                    <div className="animate-pulse space-y-4 py-1">
+                      <div className="h-4 bg-reader-border rounded w-3/4 mx-auto"></div>
+                      <div className="h-4 bg-reader-border rounded w-5/6 mx-auto"></div>
+                      <div className="h-4 bg-reader-border rounded w-4/5 mx-auto"></div>
+                      <div className="h-4 bg-reader-border rounded w-5/6 mx-auto"></div>
                     </div>
                     <p className="mt-4">Loading chapter...</p>
                 </div>
             ) : (
-                <div className={`text-brand-primary leading-loose space-y-3 ${fontSizeClass}`}>
-                {parsedVerses && Array.isArray(parsedVerses) && parsedVerses.length > 0 ? (
+                <div className={`space-y-3 ${FONT_SIZES[fontSizeIndex]}`}>
+                {parsedVerses.length > 0 ? (
                     parsedVerses.map((verse) => {
-                        if (!verse || !verse.number || !verse.text) return null;
-                        try {
-                            const hasNote = getNoteForVerse(currentBook, currentChapter, parseInt(verse.number, 10));
-                            const verseLabel = isPlanReadingMode
-                              ? `{${currentChapter}:${verse.number}}`
-                              : null;
-                            return (
-                                <div key={verse.number} id={`verse-${verse.number}`} onClick={(e) => handleVerseClick(verse, e)} className="p-1 rounded-md cursor-pointer hover:bg-brand-nav-active-bg">
-                                    {isPlanReadingMode ? (
-                                      <span>
-                                        <span className="text-brand-secondary">{verseLabel} </span>
-                                        {verse.text}
-                                      </span>
-                                    ) : (
-                                      <div className="flex items-start gap-2">
-                                        <span className="font-bold text-xs pt-1 text-brand-secondary shrink-0 select-none">
-                                          {verse.number}
-                                        </span>
-                                        <span className="flex-1 leading-relaxed">{verse.text}</span>
-                                        {hasNote && <span className="ml-2 text-brand-accent shrink-0 pt-1" title="Note"><EditIcon size={14} /></span>}
-                                      </div>
-                                    )}
-                                </div>
-                            );
-                        } catch (error) {
-                            console.error('Error rendering verse:', verse, error);
-                            return null;
-                        }
+                        const number = parseInt(verse.number, 10);
+                        // Messages such as "not available" have no verse number.
+                        if (Number.isNaN(number)) return <p key={verse.number}>{verse.text}</p>;
+                        const versePlace = { book: currentBook, chapter: currentChapter, verse: number };
+                        const isSelected = selectedNumbers.includes(number);
+                        const color = savedHighlights.find(
+                          (item) => item.book === currentBook && item.chapter === currentChapter && item.verse === number
+                        )?.color;
+                        return (
+                          <div
+                            key={verse.number}
+                            id={`verse-${verse.number}`}
+                            role="button"
+                            tabIndex={0}
+                            aria-pressed={isSelected}
+                            onClick={() => toggleVerse(number)}
+                            onKeyDown={(event) => {
+                              if (event.key !== 'Enter' && event.key !== ' ') return;
+                              event.preventDefault();
+                              toggleVerse(number);
+                            }}
+                            className={`reader-verse flex items-start gap-2 p-1 cursor-pointer ${foundVerse === number ? 'reader-found' : ''}`}
+                          >
+                            <span className="min-w-[1.1rem] pt-1 text-xs font-bold text-reader-muted shrink-0 select-none">
+                              {verse.number}
+                            </span>
+                            <span className="flex-1 leading-relaxed">
+                              <span className="reader-verse-text" style={color && { background: highlightBackground(color) }}>
+                                {verse.text}
+                              </span>
+                            </span>
+                            {isBookmarked(versePlace) && (
+                              <span className="text-reader-accent shrink-0 pt-1.5"><BookmarkIcon size={14} isFilled aria-label="Saved" /></span>
+                            )}
+                            {noteFor(savedNotes, versePlace) && (
+                              <span className="text-reader-accent shrink-0 pt-1.5" title="Note"><EditIcon size={14} /></span>
+                            )}
+                          </div>
+                        );
                     })
                 ) : <p>Chapter text not available or content is not in verse format.</p>}
                 </div>
+            )}
+
+            {plan && !isLoadingChapter && (
+              <div className="mt-8 space-y-3">
+                {plan.excerpt && (
+                  <button onClick={plan.onToggleWholeChapter} className="w-full py-3 text-sm font-semibold text-reader-accent underline cursor-pointer">
+                    {plan.isWholeChapterShown ? `Show only verses ${plan.excerpt}` : `Read all of ${currentBook} ${currentChapter}`}
+                  </button>
+                )}
+                <button onClick={handleNextChapter} className="w-full rounded-full bg-reader-accent py-4 text-base font-semibold text-reader-on-accent cursor-pointer">
+                  {isLastInPlan ? 'Finish today’s reading' : 'Next reading'}
+                </button>
+              </div>
             )}
           </div>
         )}
       </main>
 
-      {!isSearching && isPlanReadingMode && (
-        <div className="fixed bottom-[calc(6rem+var(--player-space))] left-0 right-0 max-w-md mx-auto z-20 pointer-events-none lg:bottom-[calc(2rem+var(--player-space))] lg:left-64 lg:max-w-5xl">
-          <div className="flex justify-center items-center gap-6 px-6 pointer-events-auto">
-            <button
-              onClick={handlePrevChapter}
-              disabled={!canGoPrevChapter}
-              aria-disabled={!canGoPrevChapter}
-              className="w-12 h-12 rounded-full bg-white/80 backdrop-blur-sm shadow-md flex items-center justify-center text-brand-primary disabled:opacity-40"
-              aria-label="Previous Chapter"
-            >
-              <ChevronLeftIcon />
-            </button>
-            <button
-              onClick={handleToggleAudio}
-              className="w-12 h-12 rounded-full bg-white/80 backdrop-blur-sm shadow-md flex items-center justify-center text-brand-dark"
-              aria-label={isPlaying ? 'Stop audio scripture' : 'Play audio scripture'}
-            >
-              {isPlaying ? <PauseIcon /> : <PlayIcon />}
-            </button>
-            <button
-              onClick={handleNextChapter}
-              disabled={!canGoNextChapter}
-              aria-disabled={!canGoNextChapter}
-              className="w-12 h-12 rounded-full bg-white/80 backdrop-blur-sm shadow-md flex items-center justify-center text-brand-primary disabled:opacity-40"
-              aria-label="Next Chapter"
-            >
-              <ChevronRightIcon />
-            </button>
+      {!isSearching && selectedVerses.length === 0 && (
+        <div className="fixed bottom-[calc(5.9rem+var(--player-space))] left-0 right-0 max-w-md mx-auto z-20 pointer-events-none lg:bottom-[calc(1rem+var(--player-space))] lg:left-64 lg:max-w-5xl">
+          <div className="flex justify-between items-center px-5 py-2 pointer-events-auto lg:justify-center lg:gap-6">
+            <button onClick={handlePrevChapter} disabled={!canGoPrevChapter} className="w-12 h-12 rounded-full bg-reader-surface border border-reader-border shadow-md flex items-center justify-center text-reader-accent disabled:opacity-40 cursor-pointer disabled:cursor-default" aria-label="Previous chapter"><ChevronLeftIcon /></button>
+            <button onClick={handleToggleAudio} className="w-12 h-12 rounded-full bg-reader-surface border border-reader-border shadow-md flex items-center justify-center text-reader-text cursor-pointer" aria-label={isPlaying ? "Stop audio scripture" : "Play audio scripture"}>{isPlaying ? <PauseIcon /> : <PlayIcon />}</button>
+            <button onClick={handleNextChapter} disabled={!canGoNextChapter || isLastInPlan} className="w-12 h-12 rounded-full bg-reader-surface border border-reader-border shadow-md flex items-center justify-center text-reader-accent disabled:opacity-40 cursor-pointer disabled:cursor-default" aria-label="Next chapter"><ChevronRightIcon /></button>
           </div>
         </div>
       )}
 
-      {!isSearching && !isPlanReadingMode && (
-        <div className="fixed bottom-[calc(5rem+var(--player-space))] left-0 right-0 max-w-md mx-auto bg-brand-bg/95 backdrop-blur-sm z-20 lg:bottom-[var(--player-space)] lg:left-64 lg:max-w-5xl lg:px-8">
-          <div className="flex justify-between items-center p-4 border-t border-gray-200">
-            <button onClick={handlePrevChapter} disabled={!canGoPrevChapter} aria-disabled={!canGoPrevChapter} className="flex items-center gap-2 text-brand-primary disabled:text-brand-inactive p-2" aria-label="Previous Chapter"><ChevronLeftIcon /></button>
-            <button onClick={handleToggleAudio} className="text-brand-dark p-3 bg-white rounded-full shadow-md" aria-label={isPlaying ? "Stop audio scripture" : "Play audio scripture"}>{isPlaying ? <PauseIcon /> : <PlayIcon />}</button>
-            <button onClick={handleNextChapter} disabled={!canGoNextChapter} aria-disabled={!canGoNextChapter} className="flex items-center gap-2 text-brand-primary disabled:text-brand-inactive p-2" aria-label="Next Chapter"><ChevronRightIcon /></button>
-          </div>
-        </div>
+      {selectedVerses.length > 0 && openSheet === null && (
+        <VerseSheet
+          verses={selectedVerses}
+          version={currentVersion}
+          note={selectedNote}
+          onClear={clearSelection}
+          onOpenNote={() => setOpenSheet('note')}
+          onCompare={() => setOpenSheet('compare')}
+        />
       )}
-
-      {/* Note Modal */}
-      {isNoteModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
-          <div className="bg-white rounded-xl p-6 w-full max-w-md shadow-lg">
-            <h2 className="text-xl font-bold mb-2">{editingNoteId ? 'Edit Note' : 'Add Note'}</h2>
-            {/* Formatting Toolbar */}
-            <div className="flex gap-2 mb-2">
-              <button onClick={() => applyFormat('bold')} className="px-2 py-1 border rounded" aria-label="Bold"><strong>B</strong></button>
-              <button onClick={() => applyFormat('italic')} className="px-2 py-1 border rounded italic" aria-label="Italic">I</button>
-            </div>
-            <textarea
-              ref={noteTextareaRef}
-              className="w-full border rounded p-2 mb-4"
-              rows={4}
-              value={noteDraft}
-              onChange={e => setNoteDraft(e.target.value)}
-              aria-label="Note content"
-            />
-            <div className="flex justify-end gap-2">
-              {editingNoteId && <button onClick={handleDeleteNote} className="px-4 py-2 bg-red-500 text-white rounded">Delete</button>}
-              <button onClick={() => setIsNoteModalOpen(false)} className="px-4 py-2 bg-gray-200 rounded">Cancel</button>
-              <button onClick={handleSaveNote} className="px-4 py-2 bg-brand-dark text-white rounded">Save</button>
-            </div>
-          </div>
-        </div>
+      {selectedVerses.length > 0 && openSheet === 'note' && (
+        <NoteSheet verses={selectedVerses} note={selectedNote} onClose={clearSelection} />
+      )}
+      {selectedVerses.length > 0 && openSheet === 'compare' && (
+        <CompareSheet verses={selectedVerses} onClose={() => setOpenSheet(null)} />
+      )}
+      {openSheet === 'display' && (
+        <DisplaySheet
+          onClose={() => setOpenSheet(null)}
+          fontSizeIndex={fontSizeIndex}
+          fontSizeCount={FONT_SIZES.length}
+          onFontSizeChange={setFontSizeIndex}
+        />
       )}
     </div>
   );
@@ -596,6 +481,3 @@ export function ReaderPageWithErrorBoundary(props: ReaderPageProps) {
     </ReaderPageErrorBoundary>
   );
 }
-
-// Export ReaderPage as named export for internal use
-export { ReaderPage };

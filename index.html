@@ -44,6 +44,15 @@
               'brand-orange': '#B6710D',
               'brand-inactive': '#5A4D52',
               'brand-nav-active-bg': '#EAF3E4',
+
+              // Bible reader color schemes, see data/readerThemes.ts
+              'reader-bg': 'var(--reader-bg)',
+              'reader-surface': 'var(--reader-surface)',
+              'reader-text': 'var(--reader-text)',
+              'reader-muted': 'var(--reader-muted)',
+              'reader-accent': 'var(--reader-accent)',
+              'reader-on-accent': 'var(--reader-on-accent)',
+              'reader-border': 'var(--reader-border)',
             },
             // A phone on its side: wide enough for two columns, too short for a big cover.
             screens: {
@@ -95,6 +104,27 @@
       }
       .scrollbar-hide::-webkit-scrollbar {
         display: none;
+      }
+
+      /* The menus around the Bible follow the reader's color scheme. */
+      .bible-chrome.app-menu { background: var(--reader-bg); border-color: var(--reader-border); }
+      .bible-chrome.app-menu button { color: var(--reader-muted); background: transparent; border-color: var(--reader-border); }
+      .bible-chrome.app-menu button[aria-current] { color: var(--reader-accent); background: var(--reader-surface); }
+      .bible-chrome.app-menu .menu-name { color: var(--reader-text); }
+      .bible-chrome.app-menu .menu-hint { color: var(--reader-muted); }
+      .bible-chrome.app-menu .menu-logo { background: #F9FFF5; }
+
+      .reader-verse:focus-visible { outline: 2px solid var(--reader-accent); outline-offset: 2px; }
+      .reader-verse-text { box-decoration-break: clone; -webkit-box-decoration-break: clone; border-radius: 4px; padding: 0.1em 0; }
+      .reader-verse[aria-pressed='true'] .reader-verse-text {
+        text-decoration: underline dotted 2px var(--reader-accent);
+        text-underline-offset: 0.32em;
+      }
+      .reader-found { animation: reader-found 3s ease-out; border-radius: 8px; }
+      @keyframes reader-found { 0%, 60% { background: var(--reader-surface); box-shadow: 0 0 0 2px var(--reader-accent); } }
+      @media (prefers-reduced-motion: no-preference) {
+        .reader-sheet { animation: reader-sheet 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+        @keyframes reader-sheet { from { transform: translateY(40%); opacity: 0; } }
       }
 
       /* Audio player. --player-space is the room pages leave for it. */

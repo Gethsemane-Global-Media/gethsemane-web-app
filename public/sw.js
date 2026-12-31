@@ -1,4 +1,6 @@
-const CACHE_VERSION = 'gethsemane-app-v6';
+const CACHE_VERSION = 'gethsemane-app-v7';
+// Bible versions people downloaded for offline reading. They outlive app updates.
+const BIBLES = 'gethsemane-bible-';
 const STATIC_ASSETS = ['/manifest.json', '/images/logos/gkni-logo.png'];
 
 // The app's styling and lettering come from these addresses.
@@ -63,7 +65,7 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE_VERSION).map((key) => caches.delete(key))))
+    caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE_VERSION && !key.startsWith(BIBLES)).map((key) => caches.delete(key))))
   );
   self.clients.claim();
 });

@@ -11,6 +11,7 @@ interface PlanPageProps {
 
 const CATEGORY_FILTERS: { label: string; value: PlanCategory | 'all' }[] = [
   { label: 'All', value: 'all' },
+  { label: 'Chronological', value: 'chronological' },
   { label: 'New Testament', value: 'new-testament' },
   { label: 'Old Testament', value: 'old-testament' },
   { label: 'Gospels', value: 'gospels' },
@@ -24,7 +25,7 @@ const PlanPage: React.FC<PlanPageProps> = ({
   onNavigateToPlanDetail,
 }) => {
   const [communityPlans, setCommunityPlans] = useState<Plan[]>(() => getCommunityPlans());
-  const [activeTab, setActiveTab] = useState('discover');
+  const [activeTab, setActiveTab] = useState(userPlans.length > 0 ? 'my-plans' : 'discover');
   const [activeCategory, setActiveCategory] = useState<PlanCategory | 'all'>('all');
 
   useEffect(() => {

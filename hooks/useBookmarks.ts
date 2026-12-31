@@ -1,65 +1,50 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useCallback } from 'react';
 import { Bookmark } from '../types';
+import { BIBLE_BOOKS_LIST } from '../data/bibleBooks';
+import { storedValue } from '../utils/storedValue';
 
-const BOOKMARKS_KEY = 'gethsemane-bookmarks';
 const LEGACY_BOOKMARKS_KEY = 'behold-bookmarks';
+type Place = Pick<Bookmark, 'book' | 'chapter' | 'verse'>;
+
+const bookmarkStore = storedValue<Bookmark[]>('gethsemane-bookmarks', (saved) => {
+  if (Array.isArray(saved)) return saved;
+  try {
+    const legacy = JSON.parse(window.localStorage.getItem(LEGACY_BOOKMARKS_KEY) ?? 'null');
+    return Array.isArray(legacy) ? legacy : [];
+  } catch {
+    return [];
+  }
+});
+
+const isSame = (a: Place, b: Place) => a.book === b.book && a.chapter === b.chapter && a.verse === b.verse;
+
+/** Sorts verses the way they stand in the Bible. */
+export const inBibleOrder = (a: Place, b: Place): number =>
+  BIBLE_BOOKS_LIST.indexOf(a.book) - BIBLE_BOOKS_LIST.indexOf(b.book) || a.chapter - b.chapter || a.verse - b.verse;
 
 export const useBookmarks = (): [
   Bookmark[],
   (bookmark: Bookmark) => void,
-  (bookmark: Bookmark) => void,
-  (bookmark: Pick<Bookmark, 'book' | 'chapter' | 'verse'>) => boolean
+  (bookmark: Place) => void,
+  (bookmark: Place) => boolean
 ] => {
-  const [bookmarks, setBookmarks] = useState<Bookmark[]>(() => {
-    try {
-      const item = window.localStorage.getItem(BOOKMARKS_KEY) || window.localStorage.getItem(LEGACY_BOOKMARKS_KEY);
-      return item ? JSON.parse(item) : [];
-    } catch (error) {
-      console.error('Error reading bookmarks from localStorage', error);
-      return [];
+  const bookmarks = bookmarkStore.use();
+
+  const addBookmark = useCallback((bookmark: Bookmark) => {
+    const saved = bookmarkStore.get();
+    if (!saved.some((item) => isSame(item, bookmark))) {
+      bookmarkStore.set([...saved, bookmark].sort(inBibleOrder));
     }
-  });
+  }, []);
 
-  const saveBookmarks = (newBookmarks: Bookmark[]) => {
-    try {
-      setBookmarks(newBookmarks);
-      window.localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(newBookmarks));
-    } catch (error) {
-      console.error('Error writing bookmarks to localStorage', error);
-    }
-  };
+  const removeBookmark = useCallback((bookmark: Place) => {
+    bookmarkStore.set(bookmarkStore.get().filter((item) => !isSame(item, bookmark)));
+  }, []);
 
-  const isBookmarked = useCallback((bookmarkToCheck: Pick<Bookmark, 'book' | 'chapter' | 'verse'>): boolean => {
-      return bookmarks.some(
-        b => b.book === bookmarkToCheck.book &&
-             b.chapter === bookmarkToCheck.chapter &&
-             b.verse === bookmarkToCheck.verse
-      );
-  }, [bookmarks]);
-
-  const addBookmark = useCallback((newBookmark: Bookmark) => {
-    setBookmarks(prev => {
-      if (isBookmarked(newBookmark)) {
-        return prev;
-      }
-      const newBookmarks = [...prev, newBookmark].sort((a,b) => {
-        if (a.book !== b.book) return a.book.localeCompare(b.book);
-        if (a.chapter !== b.chapter) return a.chapter - b.chapter;
-        return a.verse - b.verse;
-      });
-      saveBookmarks(newBookmarks);
-      return newBookmarks;
-    });
-  }, [isBookmarked]);
-
-  const removeBookmark = useCallback((bookmarkToRemove: Pick<Bookmark, 'book' | 'chapter' | 'verse'>) => {
-    const newBookmarks = bookmarks.filter(
-      b => !(b.book === bookmarkToRemove.book &&
-             b.chapter === bookmarkToRemove.chapter &&
-             b.verse === bookmarkToRemove.verse)
-    );
-    saveBookmarks(newBookmarks);
-  }, [bookmarks]);
+  const isBookmarked = useCallback(
+    (bookmark: Place) => bookmarks.some((item) => isSame(item, bookmark)),
+    [bookmarks]
+  );
 
   return [bookmarks, addBookmark, removeBookmark, isBookmarked];
 };

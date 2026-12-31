@@ -1,4 +1,4 @@
-import { featuredCommunityPlans } from '../data/plans';
+import { builtInPlans, featuredCommunityPlans } from '../data/plans';
 import { Plan, PlanCategory } from '../types';
 import { BIBLE_CHAPTERS, NEW_TESTAMENT_BOOKS, OLD_TESTAMENT_BOOKS } from '../data/bibleBooks';
 import { getApiBaseUrl } from '../utils/apiConfig';
@@ -18,6 +18,7 @@ export interface RemoteCommunityPlan {
 
 const mapCategory = (rawCategory: string): PlanCategory => {
   const cat = rawCategory.toLowerCase();
+  if (cat.includes('chronolog')) return 'chronological';
   if (cat.includes('epistle')) return 'epistles';
   if (cat.includes('gospel')) return 'gospels';
   if (cat.includes('new testament')) return 'new-testament';
@@ -44,6 +45,7 @@ const CATEGORY_FALLBACK_BOOKS: Record<PlanCategory, string[]> = {
   epistles: EPISTLES_BOOKS,
   gospels: GOSPELS_BOOKS,
   devotional: ['Psalms'],
+  chronological: [...OLD_TESTAMENT_BOOKS, ...NEW_TESTAMENT_BOOKS],
 };
 
 export const transformRemotePlanToPlan = (remote: RemoteCommunityPlan): Plan => {
@@ -87,6 +89,7 @@ export const transformRemotePlanToPlan = (remote: RemoteCommunityPlan): Plan => 
       ends: 'Open Enrollment',
       chaptersPerDay: Math.max(1, Math.ceil(totalChapters / planDays)),
       books,
+      order: category === 'chronological' ? 'chronological' : undefined,
     },
   };
 };
@@ -102,13 +105,13 @@ export function getCommunityPlans(): Plan[] {
     if (cached) {
       const parsed: RemoteCommunityPlan[] = JSON.parse(cached);
       if (Array.isArray(parsed)) {
-        return parsed.map(transformRemotePlanToPlan);
+        return [...builtInPlans, ...parsed.map(transformRemotePlanToPlan)];
       }
     }
   } catch {
     // fallback
   }
-  return featuredCommunityPlans;
+  return [...builtInPlans, ...featuredCommunityPlans];
 }
 
 /**
@@ -128,7 +131,7 @@ export async function fetchLiveCommunityPlans(): Promise<Plan[]> {
         } catch {
           // ignore quota
         }
-        return data.map(transformRemotePlanToPlan);
+        return [...builtInPlans, ...data.map(transformRemotePlanToPlan)];
       }
     }
   } catch (err) {
