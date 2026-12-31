@@ -24,7 +24,7 @@ import { HeartButton } from './Heart';
 import { SeekBar } from './SeekBar';
 import { ShareButton } from './Share';
 import { SubtitlesPanel } from './Subtitles';
-import { CheckGlyph, ChevronDownGlyph, CloseGlyph, ListGlyph, SubtitlesGlyph } from './icons';
+import { CheckGlyph, ChevronDownGlyph, CloseGlyph, ListGlyph, NotesGlyph, SubtitlesGlyph } from './icons';
 
 const tool =
   'flex h-12 min-w-[48px] items-center justify-center gap-2 rounded-full px-3 text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white';
@@ -102,7 +102,7 @@ const SeriesList: React.FC<{ current: Sermon; series: Sermon[] }> = ({ current, 
 type Panel = 'cover' | 'subtitles' | 'series';
 
 /** The whole-screen player. */
-export const FullPlayer: React.FC = () => {
+export const FullPlayer: React.FC<{ onOpenNotes?: (sermon: Sermon) => void }> = ({ onOpenNotes }) => {
   const sermon = usePlayer((p) => p.sermon);
   const expanded = usePlayer((p) => p.expanded);
   const series = usePlayer((p) => p.series);
@@ -178,6 +178,21 @@ export const FullPlayer: React.FC = () => {
           <ChevronDownGlyph className="h-7 w-7" />
         </button>
         <p className="min-w-0 flex-1 truncate text-center text-sm font-medium text-white/80">{sermon.series?.title ?? 'Message'}</p>
+        {onOpenNotes && (
+          <button
+            type="button"
+            onClick={() => {
+              setExpanded(false);
+              onOpenNotes(sermon);
+            }}
+            aria-label="Open this message’s notes"
+            title="Open this message’s notes"
+            className={`${tool} shrink-0 text-sm font-semibold`}
+          >
+            <NotesGlyph className="h-[22px] w-[22px]" />
+            Notes
+          </button>
+        )}
         <ShareButton sermon={sermon} iconOnly className={tool} />
         <button type="button" onClick={() => closePlayer()} aria-label="Stop and close the player" title="Stop and close the player" className={tool}>
           <CloseGlyph className="h-6 w-6" />

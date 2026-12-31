@@ -145,6 +145,11 @@ const hashFromView = (view: AppView): string => {
   }
 };
 
+/** The message in a message page's address, so a reload or the Back button brings up the same one: #/sermons/detail?id=145 */
+const sermonAddress = (id: number): string => `${hashFromView('sermonDetail')}?id=${id}`;
+const sermonIdFromHash = (): number | null =>
+  Number(new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('id')) || null;
+
 interface SidebarItem {
   view: AppView;
   label: string;
@@ -358,7 +363,7 @@ const MainApp: React.FC = () => {
   }, [notificationSettings, isDailyTaskCompleted, activePlan]);
 
 
-  const handleNavigation = (targetView: AppView, force: boolean = false) => {
+  const handleNavigation = (targetView: AppView, force: boolean = false, targetHash: string = hashFromView(targetView)) => {
     if (!force && currentView === 'createPlan' && isCreatePlanDirty) {
       if (!window.confirm("You have unsaved changes. Are you sure you want to discard them?")) {
         return; 
@@ -369,7 +374,6 @@ const MainApp: React.FC = () => {
     }
     setCurrentView(targetView);
 
-    const targetHash = hashFromView(targetView);
     if (window.location.hash !== targetHash) {
       window.history.pushState(null, '', targetHash);
       window.dispatchEvent(new Event('gethsemane:navigated'));
@@ -475,6 +479,51 @@ const MainApp: React.FC = () => {
 
   const [selectedSermon, setSelectedSermon] = useState<Sermon | null>(null);
 
+  const selectedSermonRef = useRef(selectedSermon);
+  selectedSermonRef.current = selectedSermon;
+
+  const openSermon = (sermon: Sermon) => {
+    setSelectedSermon(sermon);
+    handleNavigation('sermonDetail', false, sermonAddress(sermon.id));
+  };
+
+  // After a reload, or Back and Forward between messages, show the message in the address.
+  useEffect(() => {
+    let active = true;
+    const showFromAddress = () => {
+      if (viewFromHash() !== 'sermonDetail') return;
+      const id = sermonIdFromHash();
+      if (id && selectedSermonRef.current?.id === id) return;
+      const openLibrary = () => {
+        window.history.replaceState(null, '', hashFromView('sermons'));
+        setCurrentView('sermons');
+      };
+      if (!id) {
+        openLibrary();
+        return;
+      }
+      setSelectedSermon(null);
+      void fetchSermon(id).then((sermon) => {
+        // They may have gone somewhere else while it loaded.
+        if (!active || viewFromHash() !== 'sermonDetail' || sermonIdFromHash() !== id) return;
+        if (sermon) setSelectedSermon(sermon);
+        else openLibrary();
+      });
+    };
+    showFromAddress();
+    window.addEventListener('popstate', showFromAddress);
+    return () => {
+      active = false;
+      window.removeEventListener('popstate', showFromAddress);
+    };
+  }, []);
+
+  /** From the player back to the page of the message that is open in it. */
+  const handleOpenNotes = (sermon: Sermon) => {
+    if (currentView !== 'sermonDetail' || selectedSermon?.id !== sermon.id) window.scrollTo(0, 0);
+    openSermon(sermon);
+  };
+
   // Opened from a share link: show that sermon, and do what a guest registered for.
   useEffect(() => {
     const code = sharedCode();
@@ -491,7 +540,7 @@ const MainApp: React.FC = () => {
       openLibrary();
       return;
     }
-    window.history.replaceState(null, '', '/#/sermons/detail');
+    window.history.replaceState(null, '', `/${sermonAddress(Number.parseInt(code, 10))}`);
     void fetchSermon(Number.parseInt(code, 10)).then(async (sermon) => {
       if (!sermon) {
         openLibrary();
@@ -593,12 +642,13 @@ const MainApp: React.FC = () => {
         return <SermonLibraryPage 
                   onNavigateToTracker={() => handleNavigation('messageTracker')} 
                   onSelectSermon={(sermon) => {
-                    setSelectedSermon(sermon);
-                    handleNavigation('sermonDetail');
+                    openSermon(sermon);
                   }}
                />;
       case 'sermonDetail':
-        return selectedSermon && <SermonDetailPage 
+        if (!selectedSermon) return <p role="status" className="py-24 text-center text-sm text-brand-neutral">Loading the message</p>;
+        return <SermonDetailPage 
+                                    key={selectedSermon.id}
                                     sermon={selectedSermon} 
                                     onNavigateBack={() => handleNavigation('sermons')} 
                                   />;
@@ -815,7 +865,7 @@ const MainApp: React.FC = () => {
         <div className="h-[var(--player-space)] shrink-0" aria-hidden="true" />
       </div>
 
-      <Player />
+      <Player onOpenNotes={handleOpenNotes} />
 
       <footer className="fixed bottom-0 left-0 right-0 max-w-md mx-auto px-3 pb-3 z-30 lg:hidden">
           <div className={`app-menu ${chrome} flex justify-around items-center h-20 px-2 bg-brand-bg/95 backdrop-blur-sm border border-gray-200/80 shadow-md rounded-card-lg`}>

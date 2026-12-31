@@ -11,6 +11,7 @@ import {
 } from '../../services/audioPlayer';
 import { pullFavourites } from '../../services/favourites';
 import { isGuest } from '../../services/guest';
+import { Sermon } from '../../services/sermonService';
 import { pullProgress } from '../../services/listeningStore';
 import { sendReports } from '../../services/reports';
 import { FullPlayer } from './FullPlayer';
@@ -18,8 +19,13 @@ import { MiniPlayer } from './MiniPlayer';
 import { ReportSheet } from './Report';
 import { ShareCard } from './Share';
 
+interface Props {
+  /** Goes to a message's own page, where its notes are. Left out for a guest, who is already there. */
+  onOpenNotes?: (sermon: Sermon) => void;
+}
+
 /** The player for the signed-in part of the app and for a shared sermon. Sits outside the pages, so it stays while they change. */
-const Player: React.FC = () => {
+const Player: React.FC<Props> = ({ onOpenNotes }) => {
   useEffect(() => {
     // A guest has no account to bring anything in from.
     if (isGuest()) return () => closePlayer(false);
@@ -56,8 +62,8 @@ const Player: React.FC = () => {
 
   return (
     <>
-      <MiniPlayer />
-      <FullPlayer />
+      <MiniPlayer onOpenNotes={onOpenNotes} />
+      <FullPlayer onOpenNotes={onOpenNotes} />
       <ShareCard />
       <ReportSheet />
     </>
