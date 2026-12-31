@@ -9,6 +9,7 @@ import {
   usePlayer,
 } from '../../services/audioPlayer';
 import { isGuest } from '../../services/guest';
+import { Sermon } from '../../services/sermonService';
 import { listParts } from '../../services/series';
 import { lineAt, useSubtitles } from '../../services/subtitleService';
 import { partTitle } from '../../utils/messageCover';
@@ -16,7 +17,7 @@ import { roughly } from '../../utils/time';
 import { PlayButton, SleepMenu, SpeedMenu, Transport } from './Controls';
 import { Cover } from './Cover';
 import { SeekBar } from './SeekBar';
-import { CloseGlyph, ExpandGlyph, SkipGlyph, SubtitlesGlyph, VolumeGlyph } from './icons';
+import { CloseGlyph, ExpandGlyph, NotesGlyph, SkipGlyph, SubtitlesGlyph, VolumeGlyph } from './icons';
 
 const Progress: React.FC = () => {
   const percent = usePlayer((p) => (p.duration ? Math.round((p.position / p.duration) * 1000) / 10 : 0));
@@ -39,7 +40,7 @@ const Status: React.FC = () => {
 };
 
 /** Stays above the tabs on a phone and along the bottom on a computer while people use the app. */
-export const MiniPlayer: React.FC = () => {
+export const MiniPlayer: React.FC<{ onOpenNotes?: (sermon: Sermon) => void }> = ({ onOpenNotes }) => {
   const sermon = usePlayer((p) => p.sermon);
   const expanded = usePlayer((p) => p.expanded);
   const playing = usePlayer((p) => p.status === 'playing' || p.status === 'loading');
@@ -120,18 +121,25 @@ export const MiniPlayer: React.FC = () => {
           </button>
         )}
         <div className="grid h-[88px] grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)] items-center gap-4 px-5">
-          <button
-            type="button"
-            onClick={() => setExpanded(true)}
-            aria-label={`Open the player: ${sermon.title}`}
-            className="flex min-w-0 items-center gap-3 rounded-2xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary"
-          >
-            <Cover sermon={sermon} className="h-14 w-14 shrink-0 rounded-xl" />
-            <span className="min-w-0">
-              <span className="line-clamp-2 text-sm font-semibold leading-tight text-brand-dark">{sermon.title}</span>
-              <span className="mt-0.5 block truncate text-xs text-brand-neutral">{sermon.speaker}</span>
-            </span>
-          </button>
+          <div className="flex min-w-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setExpanded(true)}
+              aria-label={`Open the player: ${sermon.title}`}
+              className="flex min-w-0 items-center gap-3 rounded-2xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary"
+            >
+              <Cover sermon={sermon} className="h-14 w-14 shrink-0 rounded-xl" />
+              <span className="min-w-0">
+                <span className="line-clamp-2 text-sm font-semibold leading-tight text-brand-dark">{sermon.title}</span>
+                <span className="mt-0.5 block truncate text-xs text-brand-neutral">{sermon.speaker}</span>
+              </span>
+            </button>
+            {onOpenNotes && (
+              <button type="button" className={`${tool} shrink-0`} onClick={() => onOpenNotes(sermon)} aria-label="Open this message’s notes" title="Open this message’s notes">
+                <NotesGlyph className="h-[22px] w-[22px]" />
+              </button>
+            )}
+          </div>
           <div className="flex min-w-0 flex-col items-center text-brand-dark">
             <Transport size="compact" />
             <SeekBar tone="light" layout="inline" />

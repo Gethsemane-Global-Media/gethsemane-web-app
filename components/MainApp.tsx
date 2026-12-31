@@ -569,6 +569,13 @@ const MainApp: React.FC = () => {
 
   const [selectedSermon, setSelectedSermon] = useState<Sermon | null>(null);
 
+  /** From the player back to the page of the message that is open in it. */
+  const handleOpenNotes = (sermon: Sermon) => {
+    if (currentView !== 'sermonDetail' || selectedSermon?.id !== sermon.id) window.scrollTo(0, 0);
+    setSelectedSermon(sermon);
+    handleNavigation('sermonDetail');
+  };
+
   // Opened from a share link: show that sermon, and do what a guest registered for.
   useEffect(() => {
     const code = sharedCode();
@@ -685,6 +692,7 @@ const MainApp: React.FC = () => {
                />;
       case 'sermonDetail':
         return selectedSermon && <SermonDetailPage 
+                                    key={selectedSermon.id}
                                     sermon={selectedSermon} 
                                     onNavigateBack={() => handleNavigation('sermons')} 
                                   />;
@@ -895,7 +903,7 @@ const MainApp: React.FC = () => {
         <div className="h-[var(--player-space)] shrink-0" aria-hidden="true" />
       </div>
 
-      <Player />
+      <Player onOpenNotes={handleOpenNotes} />
 
       <footer className="fixed bottom-0 left-0 right-0 max-w-md mx-auto px-3 pb-3 z-30 lg:hidden">
           <div className="flex justify-around items-center h-20 px-2 bg-brand-bg/95 backdrop-blur-sm border border-gray-200/80 shadow-md rounded-card-lg">

@@ -30,6 +30,14 @@ export const PauseGlyph: React.FC<IconProps> = ({ className = 'w-6 h-6' }) => (
   </svg>
 );
 
+/** A page with lines of writing: the message's notes. */
+export const NotesGlyph: React.FC<IconProps> = ({ className }) => (
+  <Stroke className={className}>
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+    <path d="M14 3v5h5M9 13h6M9 17h4" />
+  </Stroke>
+);
+
 export const NextGlyph: React.FC<IconProps> = ({ className = 'w-6 h-6' }) => (
   <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     <path d="M5 5.6v12.8c0 .8.9 1.3 1.6.8l9.4-6.4c.6-.4.6-1.2 0-1.6L6.6 4.8C5.9 4.3 5 4.8 5 5.6z" />
