@@ -753,7 +753,7 @@ const MainApp: React.FC = () => {
     currentView === 'home'
       ? 'lg:max-w-[1600px]'
       : currentView === 'bible'
-        ? 'lg:max-w-5xl'
+        ? 'lg:max-w-6xl'
         : currentView === 'readingCompleted'
           ? 'lg:max-w-3xl'
           : 'lg:max-w-[1400px]';
