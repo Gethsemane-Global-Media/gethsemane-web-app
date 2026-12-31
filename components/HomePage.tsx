@@ -474,7 +474,7 @@ const HomePage: React.FC<HomePageProps> = ({
 
         <div className="grid grid-cols-2 gap-2 text-xs font-semibold">
           <a
-            href="https://t.me/GKNI_Official"
+            href="https://t.me/GKNIOfficial"
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-2 p-2.5 rounded-2xl bg-sky-50/50 border border-sky-200/60 text-sky-800 hover:bg-sky-100/60 transition-colors"
@@ -504,7 +504,7 @@ const HomePage: React.FC<HomePageProps> = ({
           </a>
 
           <a
-            href="https://www.instagram.com/gkni.official"
+            href="https://www.instagram.com/gkniofficial"
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-pink-50/50 border border-pink-200/60 text-pink-800 hover:bg-pink-100/60 transition-colors"

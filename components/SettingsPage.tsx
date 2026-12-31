@@ -132,7 +132,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-semibold">
             <a
-              href="https://t.me/GKNI_Official"
+              href="https://t.me/GKNIOfficial"
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-gray-200 text-sky-700 hover:border-sky-300 hover:bg-sky-50/50 shadow-xs transition-all"
@@ -140,7 +140,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
               <TelegramIcon size={18} className="text-sky-500 shrink-0" />
               <div className="min-w-0 flex-1 truncate">
                 <div className="truncate">Telegram Channel</div>
-                <div className="text-[10px] text-gray-400 font-normal truncate">@GKNI_Official</div>
+                <div className="text-[10px] text-gray-400 font-normal truncate">@GKNIOfficial</div>
               </div>
             </a>
 
@@ -171,7 +171,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
             </a>
 
             <a
-              href="https://www.instagram.com/gkni.official"
+              href="https://www.instagram.com/gkniofficial"
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-gray-200 text-pink-700 hover:border-pink-300 hover:bg-pink-50/50 shadow-xs transition-all"
@@ -179,7 +179,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
               <InstagramIcon size={18} className="text-pink-600 shrink-0" />
               <div className="min-w-0 flex-1 truncate">
                 <div className="truncate">Instagram Handle</div>
-                <div className="text-[10px] text-gray-400 font-normal truncate">@gkni.official</div>
+                <div className="text-[10px] text-gray-400 font-normal truncate">@gkniofficial</div>
               </div>
             </a>
 

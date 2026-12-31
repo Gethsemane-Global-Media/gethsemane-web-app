@@ -51,7 +51,7 @@ export async function getAnnouncements(): Promise<Announcement[]> {
         content: 'Every Friday at 11:00 PM (WAT). Connect to the global audio stream for 3 hours of territorial prayers and prophetic alignment.',
         category: 'Service',
         badge_text: 'Prayer Vigil',
-        action_url: 'https://t.me/GKNI_Official',
+        action_url: 'https://t.me/GKNIOfficial',
         published_at: new Date(Date.now() - 86400000 * 5).toISOString(),
       },
     ];
