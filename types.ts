@@ -64,12 +64,17 @@ export interface Plan {
   longDescription: string;
   type: 'community' | 'user';
   category?: PlanCategory;
-  participantCount?: number;
+  /** Set on a group plan: the day everyone starts together, as 2027-01-31. */
+  groupStart?: string;
+  /** Real counts from Rooted. Only on the plans it offers, never on a member's own copy. */
+  readers?: { joined: number; readToday: number; countedOn: string };
   details: PlanDetails;
   startDate?: Date;
   progress?: number;
   /** Readings finished so far, counted from the start of the plan. */
   readingsRead?: number;
+  /** The day the last daily reading was finished, as 2027-01-31. */
+  lastReadOn?: string;
   /** When the plan last changed on the web, in milliseconds. */
   updatedAt?: number;
   /** Deleted by the reader. Kept so the deletion reaches their other devices. */

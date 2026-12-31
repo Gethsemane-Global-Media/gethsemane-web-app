@@ -15,11 +15,10 @@ const psalmBooks = ['Psalms'];
 export const communityPlan: Plan = {
     id: 'pauline-epistles',
     title: 'Pauline Epistles',
-    description: 'join thousands of people around the world to study the Chronological Order of The Pauline Epistles',
-    longDescription: 'Complete the Pauline Epistles in one month by reading 7 chapters per day. Walk through Paul\'s letters in chronological order and discover the depth of grace, faith, and Christian living.',
+    description: 'study the letters of Paul in 30 days',
+    longDescription: 'Complete the Pauline Epistles in one month by reading 7 chapters per day. Walk through Paul\'s letters and discover the depth of grace, faith, and Christian living.',
     type: 'community',
     category: 'epistles',
-    participantCount: 4821,
     details: {
         duration: '30 days',
         ends: 'December',
@@ -31,11 +30,10 @@ export const communityPlan: Plan = {
 const newTestamentPlan: Plan = {
     id: 'new-testament',
     title: 'New Testament',
-    description: 'read through the entire New Testament with a community of believers around the world',
+    description: 'read through the entire New Testament in 30 days',
     longDescription: 'Complete the New Testament in one month by reading 9 chapters per day. Experience the life of Christ, the early church, and the letters that shaped Christian faith.',
     type: 'community',
     category: 'new-testament',
-    participantCount: 9103,
     details: {
         duration: '30 days',
         ends: 'December',
@@ -51,7 +49,6 @@ const oldTestamentPlan: Plan = {
     longDescription: 'Walk through the entire Old Testament in 60 days by reading 14 chapters per day. From creation to the prophets, trace God\'s faithfulness through the story of Israel.',
     type: 'community',
     category: 'old-testament',
-    participantCount: 6247,
     details: {
         duration: '60 days',
         ends: 'December',
@@ -67,7 +64,6 @@ const fourGospelsPlan: Plan = {
     longDescription: 'Read all four Gospel accounts in 30 days, 3 chapters per day. See the life, ministry, death, and resurrection of Jesus through four unique perspectives.',
     type: 'community',
     category: 'gospels',
-    participantCount: 3214,
     details: {
         duration: '30 days',
         ends: 'December',
@@ -83,7 +79,6 @@ const psalmsJourneyPlan: Plan = {
     longDescription: 'Immerse yourself in the Book of Psalms over 30 days, reading 5 chapters per day. Let the ancient prayers of David and others become your own voice before God.',
     type: 'community',
     category: 'devotional',
-    participantCount: 5638,
     details: {
         duration: '30 days',
         ends: 'December',

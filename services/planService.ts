@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react';
 import { builtInPlans, featuredCommunityPlans } from '../data/plans';
 import { Plan, PlanCategory } from '../types';
 import { BIBLE_CHAPTERS, NEW_TESTAMENT_BOOKS, OLD_TESTAMENT_BOOKS } from '../data/bibleBooks';
 import { getApiBaseUrl } from '../utils/apiConfig';
+import { completeDetails, daysBetween, fromDayKey } from '../utils/planSchedule';
 
 const SWR_PLANS_CACHE_KEY = 'rooted_community_plans_cache';
 
@@ -14,6 +16,10 @@ export interface RemoteCommunityPlan {
   days_data?: Array<{ day: number; title: string; reading: string; books?: string[]; chapters?: string }> | string;
   is_featured: boolean;
   is_active: boolean;
+  starts_on?: string | null;
+  readers_count?: number;
+  read_today_count?: number;
+  counted_on?: string;
 }
 
 const mapCategory = (rawCategory: string): PlanCategory => {
@@ -76,6 +82,10 @@ export const transformRemotePlanToPlan = (remote: RemoteCommunityPlan): Plan => 
   const totalChapters = books.reduce((sum, book) => sum + (BIBLE_CHAPTERS[book] || 0), 0);
   const planDays = Math.max(1, remote.duration_days || 0);
 
+  // Once the group has finished, the plan is one to read alone again.
+  const groupStart =
+    remote.starts_on && daysBetween(fromDayKey(remote.starts_on), new Date()) < planDays ? remote.starts_on : undefined;
+
   return {
     id: `community-plan-${remote.id}`,
     title: remote.title,
@@ -83,13 +93,19 @@ export const transformRemotePlanToPlan = (remote: RemoteCommunityPlan): Plan => 
     longDescription: remote.description || `Complete ${remote.title} in ${remote.duration_days} days. Walk through the scriptures daily with the global GKNI church community.`,
     type: 'community',
     category,
-    participantCount: 1200 + remote.id * 150,
+    groupStart,
+    readers:
+      remote.readers_count && remote.counted_on
+        ? { joined: remote.readers_count, readToday: remote.read_today_count ?? 0, countedOn: remote.counted_on }
+        : undefined,
     details: {
       duration: `${remote.duration_days} days`,
       ends: 'Open Enrollment',
       chaptersPerDay: Math.max(1, Math.ceil(totalChapters / planDays)),
       books,
       order: category === 'chronological' ? 'chronological' : undefined,
+      // A group ends on the day the team announced.
+      ...(groupStart && { pace: 'days' as const, targetDays: planDays }),
     },
   };
 };
@@ -140,15 +156,31 @@ export async function fetchLiveCommunityPlans(): Promise<Plan[]> {
   return getCommunityPlans();
 }
 
-/** Returns a single community plan by id. */
-export function getCommunityPlanById(id: string): Plan | undefined {
-  const plans = getCommunityPlans();
-  return plans.find((p) => p.id === id);
+/** A plan as Rooted offers it now, with the group's day and counts. */
+export function useCommunityPlan(id: string): Plan | undefined {
+  const [plans, setPlans] = useState(getCommunityPlans);
+  useEffect(() => {
+    let active = true;
+    void fetchLiveCommunityPlans().then((fresh) => active && setPlans(fresh));
+    return () => {
+      active = false;
+    };
+  }, [id]);
+  return plans.find((plan) => plan.id === id);
 }
 
-/**
- * "Joins" a community plan for the current user.
- */
-export function joinCommunityPlan(plan: Plan): Plan {
-  return { ...plan, startDate: new Date(), progress: 0 };
+/** Moves a member's copy along when the team changes the day their group starts. */
+export function followGroup(plan: Plan, offered: Plan[]): Plan {
+  const groupStart = plan.groupStart && offered.find(({ id }) => id === plan.id)?.groupStart;
+  if (!groupStart || groupStart === plan.groupStart) return plan;
+  const startDate = fromDayKey(groupStart);
+  const isAhead = daysBetween(startDate, new Date()) < 0;
+  return {
+    ...plan,
+    groupStart,
+    startDate,
+    ...(isAhead && { progress: 0, readingsRead: 0, lastReadOn: undefined }),
+    details: completeDetails(plan.details, startDate),
+    updatedAt: Date.now(),
+  };
 }

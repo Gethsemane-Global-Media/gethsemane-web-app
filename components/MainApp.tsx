@@ -25,11 +25,14 @@ import {
   PlanDraft,
   readingsThroughDay,
   startOfDay,
+  fromDayKey,
+  toDayKey,
 } from '../utils/planSchedule';
 import BiblePage from './BiblePage';
 import ReadingCompletedPage from './ReadingCompletedPage';
 import { useUserProfile } from '../hooks/useUserProfile';
 import { useAuth } from '../context/AuthContext';
+import { fetchLiveCommunityPlans, followGroup } from '../services/planService';
 import BookmarksPage from './BookmarksPage';
 import ReminderBanner from './ReminderBanner';
 import ServiceReminderBanner from './ServiceReminderBanner';
@@ -298,6 +301,11 @@ const MainApp: React.FC = () => {
     };
   }, [userId]);
 
+  useEffect(() => {
+    if (!userPlansRef.current.some(plan => plan.groupStart && !plan.removed)) return;
+    void fetchLiveCommunityPlans().then(offered => setUserPlans(previous => previous.map(plan => followGroup(plan, offered))));
+  }, []);
+
   // Push local changes (create, start, join, progress) to the account.
   useEffect(() => {
     if (!userId || !plansLoadedRef.current) return;
@@ -421,6 +429,12 @@ const MainApp: React.FC = () => {
     handleNavigation('planDetail', true);
   };
 
+  const handleLeavePlan = (plan: Plan) => {
+    updatePlan({ ...plan, removed: true });
+    setSelectedPlan(null);
+    handleNavigation('plan', true);
+  };
+
   const handleDeletePlan = () => {
     if (!editorPlan) return;
     updatePlan({ ...editorPlan.plan, removed: true });
@@ -428,13 +442,19 @@ const MainApp: React.FC = () => {
     handleNavigation('plan', true);
   };
 
-  /** Starts a plan today from its first reading, also one that was read before. */
+  /** Starts a plan today from its first reading, also one that was read before. A group plan starts on the group's day. */
   const handleStartPlan = (plan: Plan) => {
-    const startDate = startOfDay();
+    // A group that has finished can't be joined any more; its plan can be read again alone.
+    const today = plan.groupStart && getPlanToday({ ...plan, startDate: fromDayKey(plan.groupStart) });
+    const groupStart = today && today.status !== 'finished' ? plan.groupStart : undefined;
+    const startDate = groupStart ? fromDayKey(groupStart) : startOfDay();
     window.localStorage.removeItem(getDailyCompletionKey(plan.id));
     updatePlan({
       ...plan,
+      groupStart,
       startDate,
+      readers: undefined,
+      lastReadOn: undefined,
       progress: 0,
       readingsRead: 0,
       removed: undefined,
@@ -449,7 +469,7 @@ const MainApp: React.FC = () => {
 
     const readingsRead = readingsThroughDay(plan.details, today.days, today.index);
     const total = getPlanReadings(plan.details).length;
-    updatePlan({ ...plan, readingsRead, progress: Math.min(100, Math.round((readingsRead / total) * 100)) });
+    updatePlan({ ...plan, lastReadOn: toDayKey(), readingsRead, progress: Math.min(100, Math.round((readingsRead / total) * 100)) });
     window.localStorage.setItem(getDailyCompletionKey(planId), 'true');
     setIsDailyTaskCompleted(true);
     handleNavigation('readingCompleted', true);
@@ -622,6 +642,7 @@ const MainApp: React.FC = () => {
                                   onNavigateToCalendar={() => handleNavigation('calendar')} 
                                   onStartPlan={handleStartPlan}
                                   onJoinPlan={handleStartPlan}
+                                  onLeavePlan={handleLeavePlan}
                                   isDoneToday={isDoneToday(selectedPlan.id)}
                                   onStartReading={() => startPlanReading(selectedPlan)}
                                   onEditPlan={(plan) => openEditor({ plan, isEditing: visiblePlans.some(p => p.id === plan.id) })}
