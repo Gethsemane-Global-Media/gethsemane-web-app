@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { UserProfile, getFirstName } from '../hooks/useUserProfile';
 import { Plan } from '../types';
-import { BIBLE_CHAPTERS } from '../data/bibleBooks';
+import { readingSpeed } from '../hooks/useReader';
+import { formatMinutes, formatPassages, getPlanToday, readingMinutes } from '../utils/planSchedule';
 import { CalendarIcon } from './icons/CalendarIcon';
 import { RefreshIcon } from './icons/RefreshIcon';
 import { TelegramIcon, YouTubeIcon, FacebookIcon, InstagramIcon } from './icons/SocialIcons';
@@ -33,46 +34,13 @@ interface HomePageProps {
   activePlan: Plan | null;
   isDailyTaskCompleted: boolean;
   onNavigateToPlan: () => void;
-  onContinueReading: (book: string, chapters: string) => void;
+  onContinueReading: () => void;
   onNavigateToAnnouncements?: () => void;
   onNavigateToDiscipleship?: () => void;
   onNavigateToGiving?: () => void;
   onNavigateToBible?: () => void;
   onNavigateToSermons?: () => void;
 }
-
-const generateReadingSchedule = (plan: Plan): string[] => {
-    const schedule: string[] = [];
-    if (!plan.details.books) return [];
-    let currentChapter = 1, currentBookIndex = 0, chaptersReadInDay = 0, dailyReading = '';
-    while (currentBookIndex < plan.details.books.length) {
-        const bookName = plan.details.books[currentBookIndex];
-        const totalChapters = BIBLE_CHAPTERS[bookName] || 0;
-        if (currentChapter > totalChapters) {
-            currentBookIndex++; currentChapter = 1; continue;
-        }
-        const chaptersLeftInBook = totalChapters - currentChapter + 1;
-        const chaptersToReadInBook = Math.min(chaptersLeftInBook, plan.details.chaptersPerDay - chaptersReadInDay);
-        const startChapter = currentChapter, endChapter = currentChapter + chaptersToReadInBook - 1;
-        if (dailyReading) dailyReading += '; ';
-        dailyReading += `${bookName} ${startChapter}${endChapter > startChapter ? `-${endChapter}` : ''}`;
-        chaptersReadInDay += chaptersToReadInBook;
-        currentChapter = endChapter + 1;
-        if (chaptersReadInDay >= plan.details.chaptersPerDay) {
-            schedule.push(dailyReading); dailyReading = ''; chaptersReadInDay = 0;
-        }
-        if (currentChapter > totalChapters) {
-            currentBookIndex++; currentChapter = 1;
-        }
-    }
-    if (dailyReading) schedule.push(dailyReading);
-    return schedule;
-};
-
-const getBookDisplayName = (book: string) => {
-  if (book.endsWith('s')) return book.slice(0, -1);
-  return book;
-};
 
 const HomePage: React.FC<HomePageProps> = ({
   userProfile,
@@ -241,31 +209,17 @@ const HomePage: React.FC<HomePageProps> = ({
   };
 
   const planDetails = useMemo(() => {
-    if (!activePlan || !activePlan.startDate) return null;
-
-    const schedule = generateReadingSchedule(activePlan);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const planStartDate = new Date(activePlan.startDate);
-    planStartDate.setHours(0, 0, 0, 0);
-
-    const dayOfPlan = Math.floor((today.getTime() - planStartDate.getTime()) / (1000 * 60 * 60 * 24));
-    const todaysReading = dayOfPlan >= 0 && dayOfPlan < schedule.length ? schedule[dayOfPlan] : null;
-    
-    let book = '', chapters = '';
-    if (todaysReading) {
-      const firstReading = todaysReading.split('; ')[0];
-      const parts = firstReading.split(' ');
-      book = parts.slice(0, -1).join(' ');
-      chapters = parts[parts.length - 1];
-    }
-    
+    const today = activePlan && getPlanToday(activePlan);
+    if (!today) return null;
     return {
-      dayOfPlan: dayOfPlan + 1,
+      dayOfPlan: today.dayNumber,
       progress: activePlan.progress || 0,
-      todaysReading,
-      book,
-      chapters
+      reading: today.day && formatPassages(today.day.passages),
+      titles: today.day?.titles.join(', ') ?? '',
+      minutes: today.day ? readingMinutes(today.day.words, activePlan.details.wordsPerMinute || readingSpeed.get().wordsPerMinute) : 0,
+      startsOn: today.status === 'upcoming'
+        ? today.startDate.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+        : null,
     };
   }, [activePlan]);
   
@@ -588,19 +542,19 @@ const HomePage: React.FC<HomePageProps> = ({
         <div className="inline-block bg-brand-accent text-white text-xs font-bold px-3.5 py-1 rounded-pill mb-4 shadow-xs">
           Day {planDetails.dayOfPlan}
         </div>
-        <h2 className="text-3xl font-bold text-white leading-tight">
-          {getBookDisplayName(planDetails.book)} {planDetails.chapters}
+        <h2 className="text-2xl font-bold text-white leading-snug">
+          {planDetails.reading}
         </h2>
         <p className="text-sm text-white/80 font-normal mt-1 mb-5">
-          {activePlan?.title || 'Daily Scripture Portion'}
+          {planDetails.titles || activePlan?.title}
         </p>
         <div className="flex items-center justify-between pt-3 border-t border-white/15">
           <div className="flex items-center gap-2 text-white/90 text-xs font-medium">
             <RefreshIcon size={16} className="text-white/80" />
-            <span>{planDetails.progress}% completed</span>
+            <span>{planDetails.progress}% completed, about {formatMinutes(planDetails.minutes)} today</span>
           </div>
           <button
-            onClick={() => onContinueReading(planDetails.book, planDetails.chapters)}
+            onClick={onContinueReading}
             className="w-11 h-11 rounded-pill bg-white text-brand-primary flex items-center justify-center shadow-md hover:bg-white/95 transition-all cursor-pointer"
             aria-label="Continue reading"
           >
@@ -648,7 +602,7 @@ const HomePage: React.FC<HomePageProps> = ({
 
   return (
     <main className="flex-grow px-6 pt-2 overflow-y-auto lg:px-0 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,420px)] 2xl:grid-cols-[minmax(0,1fr)_minmax(0,480px)] xl:gap-x-12 xl:items-start">
-      {activePlan && planDetails && planDetails.todaysReading ? (
+      {activePlan && planDetails && planDetails.reading ? (
         <>
           <div className="min-w-0">
           {isDailyTaskCompleted ? (
@@ -712,10 +666,10 @@ const HomePage: React.FC<HomePageProps> = ({
             <section className="mt-8 pb-24 lg:pb-12">
               <h3 className="text-base font-medium text-brand-primary">Today&apos;s task</h3>
               <div className="mt-3 bg-white p-5 rounded-2xl text-brand-dark shadow-sm text-center">
-                <p className="font-medium">{activePlan ? "You've completed this plan!" : "No active plan."}</p>
-                <p className="text-sm text-brand-secondary mt-1">{activePlan ? "Great job!" : "Start a new plan to see your daily tasks here."}</p>
+                <p className="font-medium">{planDetails?.startsOn ? `Your next reading is on ${planDetails.startsOn}.` : activePlan ? "This plan has ended." : "No active plan."}</p>
+                <p className="text-sm text-brand-secondary mt-1">{planDetails?.startsOn ? "You can look through the plan before then." : activePlan ? "Start it again, or choose a new one." : "Start a new plan to see your daily tasks here."}</p>
                 <button onClick={onNavigateToPlan} className="mt-4 px-6 py-2 bg-brand-dark text-white rounded-full font-semibold text-sm hover:bg-opacity-90 transition-colors cursor-pointer">
-                    {activePlan ? "Choose a New Plan" : "Explore Plans"}
+                    {planDetails?.startsOn ? "View My Plans" : activePlan ? "Choose a New Plan" : "Explore Plans"}
                 </button>
               </div>
             </section>

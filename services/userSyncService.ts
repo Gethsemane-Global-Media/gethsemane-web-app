@@ -4,6 +4,11 @@ import type { Plan } from '../types';
 
 const API_BASE_URL = getApiBaseUrl();
 
+const ORDERS = ['books', 'chronological', 'healing'];
+const PACES = ['chapters', 'time', 'days'];
+const asNumber = (value: unknown): number | undefined =>
+  typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+
 const asPlan = (raw: any): Plan | null => {
   if (!raw || typeof raw !== 'object' || !raw.id || !raw.title) return null;
   const details = raw.details && typeof raw.details === 'object' ? raw.details : {};
@@ -23,9 +28,19 @@ const asPlan = (raw: any): Plan | null => {
       books: Array.isArray(details.books)
         ? details.books.map((book: unknown) => String(book))
         : [],
+      order: ORDERS.includes(details.order) ? details.order : undefined,
+      pace: PACES.includes(details.pace) ? details.pace : undefined,
+      minutesPerDay: asNumber(details.minutesPerDay),
+      wordsPerMinute: asNumber(details.wordsPerMinute),
+      targetDays: asNumber(details.targetDays),
+      readingsDone: asNumber(details.readingsDone),
+      daysDone: asNumber(details.daysDone),
     },
     startDate: raw.startDate ? new Date(raw.startDate) : undefined,
     progress: typeof raw.progress === 'number' ? raw.progress : 0,
+    readingsRead: asNumber(raw.readingsRead),
+    updatedAt: asNumber(raw.updatedAt),
+    removed: raw.removed === true || undefined,
   };
 };
 
@@ -71,6 +86,20 @@ export async function saveUserPlan(userId: number, plan: Plan): Promise<void> {
 const progressOf = (plan: Plan) => plan.progress ?? 0;
 
 function pickPlan(local: Plan, remote: Plan): { plan: Plan; localWins: boolean } {
+  // Both copies come from the web app: the last change counts, also after an edit or a delete.
+  if (local.updatedAt && remote.updatedAt && local.updatedAt !== remote.updatedAt) {
+    return local.updatedAt > remote.updatedAt
+      ? { plan: local, localWins: true }
+      : { plan: remote, localWins: false };
+  }
+  // A copy without the time comes from an app that doesn't know the newer plan settings.
+  if (local.updatedAt && !remote.updatedAt) {
+    const progress = Math.max(progressOf(local), progressOf(remote));
+    return {
+      plan: { ...local, progress, readingsRead: progress === progressOf(local) ? local.readingsRead : undefined },
+      localWins: true,
+    };
+  }
   const localProgress = progressOf(local);
   const remoteProgress = progressOf(remote);
   if (localProgress !== remoteProgress) {
@@ -88,7 +117,8 @@ function pickPlan(local: Plan, remote: Plan): { plan: Plan; localWins: boolean }
 
 /**
  * Combine the plans on this device with the plans on the server.
- * The more advanced copy of a plan wins (higher progress, then started).
+ * The copy changed last wins. Without that, the more advanced one does (higher
+ * progress, then started).
  * `toSave` holds the local plans the server does not have yet or has older.
  */
 export function mergeUserPlans(

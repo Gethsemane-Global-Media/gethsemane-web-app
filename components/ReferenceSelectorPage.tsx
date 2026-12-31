@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { BIBLE_BOOKS_LIST, BIBLE_CHAPTERS } from '../data/bibleBooks';
+import { CHAPTER_VERSES } from '../data/bibleStats';
 import { ChevronLeftIcon } from './icons/ChevronLeftIcon';
 import { ChevronDownIcon } from './icons/ChevronDownIcon';
 import { CheckmarkFabIcon } from './icons/CheckmarkFabIcon';
@@ -19,7 +20,7 @@ const TabButton: React.FC<{ label: string; isActive: boolean; onClick: () => voi
   <button
     onClick={onClick}
     className={`py-3 text-base font-medium transition-colors cursor-pointer ${
-      isActive ? 'text-brand-dark border-b-2 border-brand-dark' : 'text-brand-secondary'
+      isActive ? 'text-reader-text border-b-2 border-reader-accent' : 'text-reader-muted'
     }`}
     aria-pressed={isActive}
   >
@@ -45,15 +46,7 @@ const ReferenceSelectorPage: React.FC<ReferenceSelectorPageProps> = ({
     [totalChapters]
   );
 
-  // Dynamic verse counts (common maximum per chapter up to 176 for Psalm 119, standard 60 default)
-  const totalVersesForChapter = useMemo(() => {
-    if (selectedBook === 'Psalms' && selectedChapter === 119) return 176;
-    if (selectedBook === 'Psalms' && selectedChapter === 78) return 72;
-    if (selectedBook === 'Numbers' && selectedChapter === 7) return 89;
-    if (selectedBook === 'Luke' && selectedChapter === 1) return 80;
-    if (selectedBook === 'Matthew' && selectedChapter === 26) return 75;
-    return 60;
-  }, [selectedBook, selectedChapter]);
+  const totalVersesForChapter = CHAPTER_VERSES[selectedBook]?.[selectedChapter - 1] ?? 1;
 
   const verseNumbers = useMemo(
     () => Array.from({ length: totalVersesForChapter }, (_, i) => i + 1),
@@ -90,20 +83,20 @@ const ReferenceSelectorPage: React.FC<ReferenceSelectorPageProps> = ({
   };
 
   return (
-    <div className="flex-grow flex flex-col h-full bg-brand-bg relative">
+    <div className="flex-grow flex flex-col h-full bg-reader-bg relative">
       <header className="relative flex items-center justify-center h-16 shrink-0 px-4">
         <button
           onClick={onBack}
-          className="absolute left-4 text-brand-primary p-2 -ml-2 rounded-full hover:bg-gray-100 transition-colors cursor-pointer"
+          className="absolute left-4 text-reader-accent p-2 -ml-2 rounded-full transition-colors cursor-pointer"
           aria-label="Go back"
         >
           <ChevronLeftIcon size={28} />
         </button>
-        <h1 className="text-xl font-medium text-brand-dark">References</h1>
+        <h1 className="text-xl font-medium text-reader-text">References</h1>
       </header>
 
       {/* Tabs */}
-      <div className="flex justify-center gap-10 px-6 border-b border-gray-200">
+      <div className="flex justify-center gap-10 px-6 border-b border-reader-border">
         <TabButton label="Books" isActive={activeTab === 'books'} onClick={() => setActiveTab('books')} />
         <TabButton
           label="Chapters"
@@ -120,9 +113,9 @@ const ReferenceSelectorPage: React.FC<ReferenceSelectorPageProps> = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             aria-label="Search books"
-            className="w-full border border-gray-300 rounded-xl py-3.5 pl-4 pr-10 text-brand-dark focus:outline-none focus:ring-2 focus:ring-brand-accent/30 bg-white text-sm"
+            className="w-full border border-reader-border rounded-xl py-3.5 pl-4 pr-10 text-reader-text focus:outline-none focus:ring-2 focus:ring-reader-accent/30 bg-reader-surface text-sm"
           />
-          <div className="absolute right-4 top-1/2 -translate-y-1/2 text-brand-secondary pointer-events-none">
+          <div className="absolute right-4 top-1/2 -translate-y-1/2 text-reader-muted pointer-events-none">
             <ChevronDownIcon size={20} />
           </div>
         </div>
@@ -137,8 +130,8 @@ const ReferenceSelectorPage: React.FC<ReferenceSelectorPageProps> = ({
                   onClick={() => handleBookSelect(book)}
                   className={`w-full text-left py-3.5 px-3 rounded-xl text-lg transition-colors cursor-pointer ${
                     selectedBook === book
-                      ? 'font-bold text-brand-dark bg-white shadow-2xs'
-                      : 'text-brand-dark hover:bg-white/60'
+                      ? 'font-bold text-reader-text bg-reader-surface shadow-2xs'
+                      : 'text-reader-text hover:bg-reader-surface'
                   }`}
                 >
                   {book}
@@ -146,14 +139,14 @@ const ReferenceSelectorPage: React.FC<ReferenceSelectorPageProps> = ({
               </li>
             ))}
             {filteredBooks.length === 0 && (
-              <p className="text-center text-brand-secondary py-8">No books found.</p>
+              <p className="text-center text-reader-muted py-8">No books found.</p>
             )}
           </ul>
         )}
 
         {activeTab === 'chapters' && (
           <div>
-            <div className="mb-4 text-sm font-semibold text-brand-secondary">
+            <div className="mb-4 text-sm font-semibold text-reader-muted">
               {selectedBook} — Select Chapter
             </div>
             <div className="grid grid-cols-4 gap-3">
@@ -163,8 +156,8 @@ const ReferenceSelectorPage: React.FC<ReferenceSelectorPageProps> = ({
                   onClick={() => handleChapterSelect(chapter)}
                   className={`py-3 rounded-2xl text-lg font-medium text-center transition-all cursor-pointer ${
                     selectedChapter === chapter
-                      ? 'bg-brand-dark text-white shadow-xs font-bold'
-                      : 'bg-white text-brand-dark border border-gray-200 hover:border-brand-accent'
+                      ? 'bg-reader-accent text-reader-on-accent shadow-xs font-bold'
+                      : 'bg-reader-surface text-reader-text border border-reader-border hover:border-reader-accent'
                   }`}
                 >
                   {chapter}
@@ -176,7 +169,7 @@ const ReferenceSelectorPage: React.FC<ReferenceSelectorPageProps> = ({
 
         {activeTab === 'verses' && (
           <div>
-            <div className="mb-4 text-sm font-semibold text-brand-secondary">
+            <div className="mb-4 text-sm font-semibold text-reader-muted">
               {selectedBook} {selectedChapter} — Select Verse
             </div>
             <div className="grid grid-cols-4 gap-3">
@@ -186,8 +179,8 @@ const ReferenceSelectorPage: React.FC<ReferenceSelectorPageProps> = ({
                   onClick={() => handleVerseSelect(verse)}
                   className={`py-3 rounded-2xl text-lg font-medium text-center transition-all cursor-pointer ${
                     selectedVerse === verse
-                      ? 'bg-brand-dark text-white shadow-xs font-bold'
-                      : 'bg-white text-brand-dark border border-gray-200 hover:border-brand-accent'
+                      ? 'bg-reader-accent text-reader-on-accent shadow-xs font-bold'
+                      : 'bg-reader-surface text-reader-text border border-reader-border hover:border-reader-accent'
                   }`}
                 >
                   {verse}
@@ -203,7 +196,7 @@ const ReferenceSelectorPage: React.FC<ReferenceSelectorPageProps> = ({
         <div className="fixed bottom-[calc(6rem+var(--player-space))] right-6 z-10 lg:bottom-[calc(2rem+var(--player-space))] lg:right-10">
           <button
             onClick={handleConfirm}
-            className="w-14 h-14 bg-brand-dark text-white rounded-full flex items-center justify-center shadow-lg hover:bg-opacity-90 transition-colors cursor-pointer"
+            className="w-14 h-14 bg-reader-accent text-reader-on-accent rounded-full flex items-center justify-center shadow-lg hover:bg-opacity-90 transition-colors cursor-pointer"
             aria-label="Confirm selection"
             title="Go to chapter"
           >
