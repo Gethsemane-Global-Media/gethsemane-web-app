@@ -92,7 +92,7 @@ export const AnnouncementsPage: React.FC<Props> = ({ onNavigateBack }) => {
             />
           </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs no-scrollbar">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs scrollbar-hide">
             <button
               onClick={() => setSelectedCategory('all')}
               className={`px-3 py-1.5 rounded-xl font-semibold transition-all shrink-0 ${

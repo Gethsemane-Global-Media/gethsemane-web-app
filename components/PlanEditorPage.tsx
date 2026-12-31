@@ -17,6 +17,7 @@ import {
   startOfDay,
 } from '../utils/planSchedule';
 import ReadingSpeedTest from './ReadingSpeedTest';
+import { RevealHeader } from './RevealHeader';
 
 interface PlanEditorPageProps {
   /** The plan to change, or a plan to start from. Leave out for an empty editor. */
@@ -251,15 +252,17 @@ const PlanEditorPage: React.FC<PlanEditorPageProps> = ({
 
   return (
     <div className="bg-brand-bg min-h-screen w-full max-w-md mx-auto flex flex-col lg:max-w-3xl">
-      <header className="shrink-0 px-6 pt-4 pb-2">
-        <button
-          onClick={onNavigateBack}
-          className="text-brand-primary p-2 -ml-2 rounded-full hover:bg-gray-100 transition-colors cursor-pointer"
-          aria-label="Go back"
-        >
-          <ChevronLeftIcon size={28} />
-        </button>
-      </header>
+      <RevealHeader className="top-0 shrink-0">
+        <header className="shrink-0 px-6 pt-4 pb-2">
+          <button
+            onClick={onNavigateBack}
+            className="text-brand-primary p-2 -ml-2 rounded-full hover:bg-gray-100 transition-colors cursor-pointer"
+            aria-label="Go back"
+          >
+            <ChevronLeftIcon size={28} />
+          </button>
+        </header>
+      </RevealHeader>
 
       <main className="flex-grow px-6 pb-40 lg:pb-16">
         <h1 className="text-3xl font-bold text-brand-dark leading-tight">{isEditing ? 'Edit plan' : 'Create a plan'}</h1>

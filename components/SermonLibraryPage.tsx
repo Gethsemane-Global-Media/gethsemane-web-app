@@ -23,6 +23,7 @@ import { SeriesTab } from './player/SeriesTab';
 import { PauseGlyph, PlayGlyph } from './player/icons';
 import { anyDownloaded, downloadsReady, refreshDownloaded, useDownloads } from '../services/downloads';
 import { useOnline } from '../utils/device';
+import { RevealHeader } from './RevealHeader';
 
 interface Props {
   onNavigateToTracker?: () => void;
@@ -214,7 +215,7 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
   }, [sermons, records]);
 
   return (
-    <div className="min-h-screen px-3.5 sm:px-5 pt-3 pb-32 space-y-3 max-w-full overflow-hidden lg:pb-12">
+    <div className="min-h-screen px-3.5 sm:px-5 pt-3 pb-32 space-y-3 max-w-full overflow-x-clip lg:pb-12">
       {/* Compact Top Banner */}
       <div className="rounded-2xl bg-brand-dark p-4 sm:p-5 text-white shadow-xs flex items-center justify-between gap-3">
         <div>
@@ -254,29 +255,31 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
       )}
 
       {/* Messages, series, favourites and downloads */}
-      <div role="tablist" aria-label="Library" className="flex gap-1 rounded-2xl bg-[#EAF3E4] p-1">
-        {(
-          [
-            ['messages', 'Messages'],
-            ['series', 'Series'],
-            ['favourites', 'Favourites'],
-            ['downloads', 'Downloads'],
-          ] as [Tab, string][]
-        ).map(([tab, name]) => (
-          <button
-            key={tab}
-            type="button"
-            role="tab"
-            aria-selected={place.tab === tab}
-            onClick={() => goTo({ tab, seriesId: null })}
-            className={`min-h-[44px] flex-auto rounded-xl px-0.5 text-[13px] font-semibold min-[400px]:px-1 min-[400px]:text-sm transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary ${
-              place.tab === tab ? 'bg-white text-brand-primary shadow-2xs' : 'text-brand-dark hover:bg-white/50'
-            }`}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
+      <RevealHeader className="top-2" backdrop="-inset-x-3.5 -inset-y-2 bg-brand-bg sm:-inset-x-5">
+        <div role="tablist" aria-label="Library" className="flex gap-1 rounded-2xl bg-[#EAF3E4] p-1">
+          {(
+            [
+              ['messages', 'Messages'],
+              ['series', 'Series'],
+              ['favourites', 'Favourites'],
+              ['downloads', 'Downloads'],
+            ] as [Tab, string][]
+          ).map(([tab, name]) => (
+            <button
+              key={tab}
+              type="button"
+              role="tab"
+              aria-selected={place.tab === tab}
+              onClick={() => goTo({ tab, seriesId: null })}
+              className={`min-h-[44px] flex-auto rounded-xl px-0.5 text-[13px] font-semibold min-[400px]:px-1 min-[400px]:text-sm transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary ${
+                place.tab === tab ? 'bg-white text-brand-primary shadow-2xs' : 'text-brand-dark hover:bg-white/50'
+              }`}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      </RevealHeader>
 
       {place.tab === 'series' && (
         <>
@@ -324,7 +327,7 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
         </div>
 
         {/* Filter Chips Row */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs no-scrollbar">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs scrollbar-hide">
           <button
             onClick={() => setMediaFilter('all')}
             className={`px-2.5 py-1 rounded-lg font-semibold transition-all shrink-0 cursor-pointer text-[11px] ${
