@@ -155,7 +155,7 @@ const BOOK_MAPPING: { [key: string]: string } = {
   'Revelation': 'REV'
 };
 
-const LOCAL_BIBLE_VERSIONS = new Set(['AMP', 'NLT', 'KJV']);
+const LOCAL_BIBLE_VERSIONS = new Set(['KJV', 'BSB', 'WEB', 'AMP', 'NLT']);
 const localBookCache: { [key: string]: { [chapter: string]: string } } = {};
 
 const getLocalChapterText = async (version: string, book: string, chapter: number): Promise<string> => {
