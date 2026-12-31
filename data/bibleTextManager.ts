@@ -1,5 +1,5 @@
 import { bibleText as initialBibleText } from './bibleText';
-import { BIBLE_VERSIONS, BibleVersion } from './bibleVersions';
+import { BIBLE_VERSIONS, versionLanguage } from './bibleVersions';
 import { BIBLE_BOOKS_LIST } from './bibleBooks';
 
 export interface Verse {
@@ -155,7 +155,7 @@ const BOOK_MAPPING: { [key: string]: string } = {
   'Revelation': 'REV'
 };
 
-const LOCAL_BIBLE_VERSIONS = new Set(['KJV', 'BSB', 'WEB', 'AMP', 'NLT']);
+const LOCAL_BIBLE_VERSIONS = new Set(['KJV', 'BSB', 'WEB', 'AMP', 'NLT', 'YORUBA', 'HAUSA', 'IGBO']);
 const localBookCache: { [key: string]: { [chapter: string]: string } } = {};
 
 const getLocalChapterText = async (version: string, book: string, chapter: number): Promise<string> => {
@@ -232,6 +232,16 @@ export const getChapterText = async (version: string, book: string, chapter: num
   }
 };
 
+const HOOKED_LETTERS: Record<string, string> = { ɓ: 'b', ɗ: 'd', ƙ: 'k', ƴ: 'y' };
+/** Lets "Olorun" find "Ọlọ́run": most keyboards have no tone marks, dots or hooked letters. */
+const withoutMarks = (text: string): string =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[ʼ‘’]/g, "'")
+    .toLowerCase()
+    .replace(/[ɓɗƙƴ]/g, (letter) => HOOKED_LETTERS[letter]);
+
 /**
  * Search the full 66 books of the Bible for a given version.
  */
@@ -239,7 +249,8 @@ export const searchFullBible = async (
   version: string,
   query: string
 ): Promise<BibleSearchResult[]> => {
-  const q = query.trim().toLowerCase();
+  const simplify = versionLanguage(version) === 'en' ? (text: string) => text.toLowerCase() : withoutMarks;
+  const q = simplify(query.trim());
   if (!q) return [];
 
   const results: BibleSearchResult[] = [];
@@ -266,10 +277,10 @@ export const searchFullBible = async (
 
     for (const chapterStr in bookData) {
       const chapterText = bookData[chapterStr];
-      if (chapterText && typeof chapterText === 'string' && chapterText.toLowerCase().includes(q)) {
+      if (chapterText && typeof chapterText === 'string' && simplify(chapterText).includes(q)) {
         const verses = parseChapterText(chapterText);
         for (const verse of verses) {
-          if (verse.text && verse.text.toLowerCase().includes(q)) {
+          if (verse.text && simplify(verse.text).includes(q)) {
             results.push({
               version: normalizedVersion,
               book,

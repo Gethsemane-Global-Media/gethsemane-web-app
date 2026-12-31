@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronLeftIcon } from './icons/ChevronLeftIcon';
 import { DownloadIcon } from './icons/DownloadIcon';
-import { BIBLE_VERSIONS, BibleVersion } from '../data/bibleVersions';
+import { BIBLE_VERSIONS, BibleVersion, OPEN_LICENSE } from '../data/bibleVersions';
 import { canDownloadBibles, downloadBible, downloadedSize, removeDownloadedBible } from '../services/bibleDownloads';
 
 interface ReferencesPageProps {
@@ -105,11 +105,20 @@ const ReferencesPage: React.FC<ReferencesPageProps> = ({ currentVersion, onBack,
               >
                 <span>
                   <span className="block text-lg font-bold">{version.short}</span>
-                  <span className="block text-base text-reader-muted">{version.long}</span>
+                  <span lang={version.language} className="block text-base text-reader-muted">{version.long}</span>
                 </span>
                 {isCurrent && <span className="text-sm font-semibold text-reader-accent">Reading</span>}
               </button>
               {version.downloadable && canDownloadBibles() && <VersionDownload version={version} />}
+              {version.copyright && (
+                <p className="mt-3 text-xs leading-relaxed text-reader-muted">
+                  {version.copyright} “Biblica” is a trademark registered in the United States Patent and Trademark Office by Biblica, Inc. Shared under{' '}
+                  <a href={OPEN_LICENSE} target="_blank" rel="noreferrer" className="underline">
+                    CC BY-SA 4.0
+                  </a>
+                  .
+                </p>
+              )}
             </li>
           );
         })}

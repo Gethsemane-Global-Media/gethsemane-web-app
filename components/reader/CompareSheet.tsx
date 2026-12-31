@@ -35,17 +35,17 @@ export const CompareSheet: React.FC<{ verses: Bookmark[]; onClose: () => void }>
         <p className="py-8 text-center text-reader-muted">Loading versions…</p>
       ) : (
         <div className="space-y-6">
-          {BIBLE_VERSIONS.map(({ short, long }) => (
+          {BIBLE_VERSIONS.map(({ short, long, language }) => (
             <article key={short}>
               <h3 className="text-sm font-semibold text-reader-accent">
-                {short} <span className="font-normal text-reader-muted">{long}</span>
+                {short} <span lang={language} className="font-normal text-reader-muted">{long}</span>
               </h3>
               <div className="mt-2 space-y-2 leading-relaxed">
                 {texts[short]?.length ? (
                   texts[short]?.map(({ verse, text }) => (
                     <p key={verse}>
                       {verses.length > 1 && <sup className="mr-1 text-reader-muted">{verse}</sup>}
-                      {text}
+                      <span lang={language}>{text}</span>
                     </p>
                   ))
                 ) : (
