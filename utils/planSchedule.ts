@@ -132,6 +132,12 @@ export const startOfDay = (date: Date = new Date()): Date => {
   return day;
 };
 
+/** A calendar day without a time or time zone: 2027-01-31. */
+export const toDayKey = (date: Date = new Date()): string =>
+  [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+
+export const fromDayKey = (day: string): Date => new Date(`${day}T00:00:00`);
+
 export const addDays = (date: Date, days: number): Date => {
   const day = startOfDay(date);
   day.setDate(day.getDate() + days);
@@ -294,4 +300,16 @@ export const applyPlanDraft = (plan: Plan, draft: PlanDraft, doneToday: boolean,
     daysDone: (plan.details.daysDone ?? 0) + daysBetween(plan.startDate, startDate),
   };
   return { ...named, startDate, readingsRead, details: completeDetails(details, startDate) };
+};
+
+/** "Starts Fri, 1 Jan", then "The group is on day 12 of 90". */
+export const describeGroupDay = (plan: Plan): string => {
+  if (!plan.groupStart) return '';
+  const today = getPlanToday({ ...plan, startDate: fromDayKey(plan.groupStart) })!;
+  if (today.status === 'upcoming') {
+    return `Everyone starts on ${today.startDate.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}`;
+  }
+  return today.status === 'reading'
+    ? `The group is on day ${today.dayNumber} of ${today.days.length}`
+    : 'The group has finished';
 };

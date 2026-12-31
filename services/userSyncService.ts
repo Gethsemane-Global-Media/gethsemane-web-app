@@ -1,5 +1,6 @@
 import { getApiBaseUrl } from '../utils/apiConfig';
 import { authorizedFetch } from '../utils/authToken';
+import { fromDayKey } from '../utils/planSchedule';
 import type { Plan } from '../types';
 
 const API_BASE_URL = getApiBaseUrl();
@@ -8,6 +9,9 @@ const ORDERS = ['books', 'chronological', 'healing'];
 const PACES = ['chapters', 'time', 'days'];
 const asNumber = (value: unknown): number | undefined =>
   typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+
+const asDay = (value: unknown): string | undefined =>
+  typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : undefined;
 
 const asPlan = (raw: any): Plan | null => {
   if (!raw || typeof raw !== 'object' || !raw.id || !raw.title) return null;
@@ -19,8 +23,6 @@ const asPlan = (raw: any): Plan | null => {
     longDescription: typeof raw.longDescription === 'string' ? raw.longDescription : '',
     type: raw.type === 'community' ? 'community' : 'user',
     category: raw.category,
-    participantCount:
-      typeof raw.participantCount === 'number' ? raw.participantCount : undefined,
     details: {
       duration: String(details.duration ?? ''),
       ends: String(details.ends ?? ''),
@@ -36,7 +38,10 @@ const asPlan = (raw: any): Plan | null => {
       readingsDone: asNumber(details.readingsDone),
       daysDone: asNumber(details.daysDone),
     },
-    startDate: raw.startDate ? new Date(raw.startDate) : undefined,
+    groupStart: asDay(raw.groupStart),
+    lastReadOn: asDay(raw.lastReadOn),
+    // The group's day, also on a device in another time zone.
+    startDate: asDay(raw.groupStart) ? fromDayKey(raw.groupStart) : raw.startDate ? new Date(raw.startDate) : undefined,
     progress: typeof raw.progress === 'number' ? raw.progress : 0,
     readingsRead: asNumber(raw.readingsRead),
     updatedAt: asNumber(raw.updatedAt),

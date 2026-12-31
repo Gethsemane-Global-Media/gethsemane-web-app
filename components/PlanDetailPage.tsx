@@ -1,19 +1,24 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Plan } from '../types';
 import { ChevronLeftIcon } from './icons/ChevronLeftIcon';
 import { ChevronRightIcon } from './icons/ChevronRightIcon';
 import { ArrowRightIcon } from './icons/ArrowRightIcon';
+import { useCommunityPlan } from '../services/planService';
 import { readingSpeed } from '../hooks/useReader';
 import { RevealHeader } from './RevealHeader';
 import {
   addDays,
+  daysBetween,
+  describeGroupDay,
   describePace,
   formatMinutes,
   formatPassages,
+  fromDayKey,
   getPlanDays,
   getPlanToday,
   PlanDay,
   readingMinutes,
+  toDayKey,
 } from '../utils/planSchedule';
 
 const CircularProgress: React.FC<{ percent: number }> = ({ percent }) => {
@@ -62,6 +67,7 @@ interface PlanDetailPageProps {
   isDoneToday: boolean;
   onStartReading: () => void;
   onJoinPlan?: (plan: Plan) => void;
+  onLeavePlan?: (plan: Plan) => void;
   /** Open the editor: to change a plan of one's own, or to set another pace before joining. */
   onEditPlan: (plan: Plan) => void;
 }
@@ -76,7 +82,31 @@ const DayRow: React.FC<{ label: string; day: PlanDay; minutes: number; isHealing
   </li>
 );
 
-const PlanDetailPage: React.FC<PlanDetailPageProps> = ({ plan, isDoneToday, onNavigateBack, onNavigateToCalendar, onStartPlan, onStartReading, onJoinPlan, onEditPlan }) => {
+/** Where the group is, and how many have done today's reading. */
+const GroupCard: React.FC<{ plan: Plan; readers: Plan['readers'] }> = ({ plan, readers }) => {
+  const hasStarted = daysBetween(fromDayKey(plan.groupStart!), new Date()) >= 0;
+  // A count saved on the device yesterday says nothing about today.
+  const readToday = hasStarted && readers?.countedOn === toDayKey() ? readers.readToday : null;
+  return (
+    <section className="mt-6 rounded-card-md bg-brand-nav-active-bg p-5" aria-label="The group">
+      <p className="font-semibold text-brand-dark">{describeGroupDay(plan)}</p>
+      {readers && (
+        <p className="mt-1 text-sm text-brand-neutral">
+          {readToday === null
+            ? `${readers.joined.toLocaleString('en-GB')} joined`
+            : `${readToday.toLocaleString('en-GB')} of ${readers.joined.toLocaleString('en-GB')} have finished today's reading`}
+        </p>
+      )}
+      {readers && readToday !== null && (
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-gray-300" aria-hidden="true">
+          <div className="h-full rounded-full bg-brand-primary" style={{ width: `${(readToday / readers.joined) * 100}%` }} />
+        </div>
+      )}
+    </section>
+  );
+};
+
+const PlanDetailPage: React.FC<PlanDetailPageProps> = ({ plan, isDoneToday, onNavigateBack, onNavigateToCalendar, onStartPlan, onStartReading, onJoinPlan, onLeavePlan, onEditPlan }) => {
   const savedSpeed = readingSpeed.use().wordsPerMinute;
   const speed = plan.details.wordsPerMinute || savedSpeed;
   const today = useMemo(() => getPlanToday(plan), [plan]);
@@ -87,10 +117,12 @@ const PlanDetailPage: React.FC<PlanDetailPageProps> = ({ plan, isDoneToday, onNa
     date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
   const isCommunity = plan.type === 'community';
-  const formatParticipantCount = (count: number) =>
-    count >= 1000 ? `${(count / 1000).toFixed(1)}k` : String(count);
+  const offered = useCommunityPlan(plan.id);
+  const [isConfirmingLeave, setIsConfirmingLeave] = useState(false);
 
   if (!today) {
+    // Someone who joins a group late begins with the reading the group is on.
+    const firstDay = plan.groupStart ? Math.max(0, daysBetween(fromDayKey(plan.groupStart), new Date())) : 0;
     return (
       <>
         <PlanDetailHeader onNavigateBack={onNavigateBack} />
@@ -102,21 +134,24 @@ const PlanDetailPage: React.FC<PlanDetailPageProps> = ({ plan, isDoneToday, onNa
                 <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
                 <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
               </svg>
-              Community plan
+              {plan.groupStart ? 'Group plan' : 'Community plan'}
             </div>
           )}
 
           <h1 className="text-3xl font-bold text-brand-dark leading-tight">{plan.title}</h1>
 
-          {isCommunity && plan.participantCount !== undefined && (
+          {!plan.groupStart && offered?.readers && (
             <p className="text-brand-secondary mt-2 text-sm">
-              <span className="font-semibold text-brand-dark">{formatParticipantCount(plan.participantCount)}</span> people are reading this plan
+              <span className="font-semibold text-brand-dark">{offered.readers.joined.toLocaleString('en-GB')}</span>{' '}
+              {offered.readers.joined === 1 ? 'person is' : 'people are'} reading this plan
             </p>
           )}
 
           <p className="text-brand-secondary mt-4 text-[15px] leading-relaxed">
             {plan.longDescription}
           </p>
+
+          {plan.groupStart && <GroupCard plan={plan} readers={offered?.readers} />}
 
           <div className="mt-10 space-y-5">
             <div className="flex justify-between items-center">
@@ -137,10 +172,10 @@ const PlanDetailPage: React.FC<PlanDetailPageProps> = ({ plan, isDoneToday, onNa
           </div>
 
           <section className="mt-8">
-            <h2 className="text-base font-medium text-brand-accent">First days</h2>
+            <h2 className="text-base font-medium text-brand-accent">{firstDay > 0 ? 'What the group reads now' : 'First days'}</h2>
             <ol className="mt-1 divide-y divide-gray-200">
-              {days.slice(0, 3).map((day, i) => (
-                <DayRow key={i} label={`Day ${i + 1}`} day={day} minutes={readingMinutes(day.words, speed)} isHealing={isHealing} />
+              {days.slice(firstDay, firstDay + 3).map((day, i) => (
+                <DayRow key={i} label={`Day ${firstDay + i + 1}`} day={day} minutes={readingMinutes(day.words, speed)} isHealing={isHealing} />
               ))}
             </ol>
           </section>
@@ -151,14 +186,16 @@ const PlanDetailPage: React.FC<PlanDetailPageProps> = ({ plan, isDoneToday, onNa
             onClick={() => isCommunity && onJoinPlan ? onJoinPlan(plan) : onStartPlan(plan)}
             className="w-full py-5 bg-brand-dark text-white rounded-full font-semibold text-lg hover:bg-opacity-90 transition-colors mb-4"
           >
-            {isCommunity ? 'Join Plan' : 'Start Plan'}
+            {plan.groupStart ? 'Join the group' : isCommunity ? 'Join Plan' : 'Start Plan'}
           </button>
-          <button
-            onClick={() => onEditPlan(plan)}
-            className="w-full py-3 text-base font-semibold text-brand-primary underline cursor-pointer"
-          >
-            {isCommunity ? 'Set my own time and pace' : 'Edit plan'}
-          </button>
+          {!plan.groupStart && (
+            <button
+              onClick={() => onEditPlan(plan)}
+              className="w-full py-3 text-base font-semibold text-brand-primary underline cursor-pointer"
+            >
+              {isCommunity ? 'Set my own time and pace' : 'Edit plan'}
+            </button>
+          )}
         </main>
       </>
     );
@@ -178,6 +215,19 @@ const PlanDetailPage: React.FC<PlanDetailPageProps> = ({ plan, isDoneToday, onNa
         <p className="text-brand-secondary mt-4 text-[15px] leading-relaxed">
           {plan.longDescription}
         </p>
+
+        {plan.groupStart && <GroupCard plan={plan} readers={offered?.readers} />}
+        {!plan.groupStart && offered?.groupStart && onJoinPlan && (
+          <div className="mt-6 rounded-card-md border border-gray-200 bg-white p-5">
+            <p className="font-semibold text-brand-dark">This is now a group plan</p>
+            <p className="mt-1 text-sm text-brand-secondary">
+              {describeGroupDay(offered)}. If you join, you read on the group&apos;s day and your own progress starts over.
+            </p>
+            <button onClick={() => onJoinPlan(offered)} className="mt-4 min-h-[44px] rounded-full bg-brand-dark px-5 text-sm font-semibold text-white cursor-pointer">
+              Join the group
+            </button>
+          </div>
+        )}
 
         <div className="mt-10 space-y-5">
           <div className="flex justify-between items-center">
@@ -199,7 +249,7 @@ const PlanDetailPage: React.FC<PlanDetailPageProps> = ({ plan, isDoneToday, onNa
             <span>View calendar</span>
             <ChevronRightIcon className="text-brand-green" />
           </button>
-          {status !== 'finished' && (
+          {status !== 'finished' && !plan.groupStart && (
             <button
               onClick={() => onEditPlan(plan)}
               className="flex justify-between items-center w-full text-brand-green font-medium pt-1 cursor-pointer"
@@ -270,6 +320,28 @@ const PlanDetailPage: React.FC<PlanDetailPageProps> = ({ plan, isDoneToday, onNa
               })}
             </ol>
           </section>
+        )}
+
+        {plan.groupStart && onLeavePlan && (
+          <div className="mt-10">
+            {isConfirmingLeave ? (
+              <div className="rounded-2xl border border-gray-200 p-4">
+                <p className="text-sm text-brand-dark">Leave the group and delete your progress?</p>
+                <div className="mt-3 flex gap-3">
+                  <button onClick={() => setIsConfirmingLeave(false)} className="flex-1 rounded-full border border-gray-200 py-2.5 text-sm font-semibold text-brand-dark cursor-pointer">
+                    Stay
+                  </button>
+                  <button onClick={() => onLeavePlan(plan)} className="flex-1 rounded-full bg-red-600 py-2.5 text-sm font-semibold text-white cursor-pointer">
+                    Leave group
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button onClick={() => setIsConfirmingLeave(true)} className="py-3 text-sm font-semibold text-red-600 cursor-pointer">
+                Leave group
+              </button>
+            )}
+          </div>
         )}
       </main>
     </>
