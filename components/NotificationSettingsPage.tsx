@@ -15,6 +15,7 @@ import { ChevronLeftIcon } from './icons/ChevronLeftIcon';
 import { ChevronDownIcon } from './icons/ChevronDownIcon';
 import { DownloadIcon } from './icons/DownloadIcon';
 import { APP_DOWNLOAD_URL } from '../services/appDownload';
+import { RevealHeader } from './RevealHeader';
 
 interface NotificationSettingsPageProps {
   onNavigateBack: () => void;
@@ -202,15 +203,17 @@ const NotificationSettingsPage: React.FC<NotificationSettingsPageProps> = ({ onN
 
   return (
     <div className="flex flex-col min-h-screen bg-brand-bg lg:max-w-3xl lg:w-full lg:mx-auto">
-      <header className="shrink-0 px-6 pt-4 pb-2">
-        <button
-          onClick={onNavigateBack}
-          className="text-brand-primary p-2 -ml-2 rounded-full hover:bg-gray-100 transition-colors cursor-pointer"
-          aria-label="Go back"
-        >
-          <ChevronLeftIcon size={28} />
-        </button>
-      </header>
+      <RevealHeader className="top-0 shrink-0">
+        <header className="shrink-0 px-6 pt-4 pb-2">
+          <button
+            onClick={onNavigateBack}
+            className="text-brand-primary p-2 -ml-2 rounded-full hover:bg-gray-100 transition-colors cursor-pointer"
+            aria-label="Go back"
+          >
+            <ChevronLeftIcon size={28} />
+          </button>
+        </header>
+      </RevealHeader>
 
       <main className="flex-grow flex flex-col px-6 pb-8 overflow-y-auto">
         <h1 className="text-3xl font-bold text-brand-dark">Reminder</h1>

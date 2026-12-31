@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { getCommunityPlans, fetchLiveCommunityPlans } from '../services/planService';
 import { Plan, PlanCategory } from '../types';
 import PlanCard from './PlanCard';
+import { RevealHeader } from './RevealHeader';
 
 interface PlanPageProps {
   userPlans: Plan[];
@@ -44,7 +45,10 @@ const PlanPage: React.FC<PlanPageProps> = ({
     const isActive = activeTab === tab;
     return (
       <button
-        onClick={() => setActiveTab(tab)}
+        onClick={() => {
+          setActiveTab(tab);
+          window.scrollTo(0, 0);
+        }}
         className={`text-lg transition-colors duration-200 cursor-pointer ${
           isActive ? 'text-brand-dark font-semibold' : 'text-brand-neutral font-normal'
         }`}
@@ -56,16 +60,18 @@ const PlanPage: React.FC<PlanPageProps> = ({
   };
 
   return (
-    <main className="flex-grow px-4 sm:px-6 pt-2 overflow-y-auto pb-36 lg:pb-12">
+    <main className="flex-grow px-4 sm:px-6 pt-2 pb-36 lg:pb-12">
       <h1 className="text-3xl sm:text-4xl font-bold text-brand-dark leading-tight">Plans</h1>
       <p className="text-brand-secondary mt-2 mb-6 text-sm leading-relaxed">
         Choose any community reading plan designed by GKNI discipleship leaders or create your own custom schedule.
       </p>
 
-      <div className="flex items-center gap-8">
-        <TabButton tab="my-plans" label="My plans" />
-        <TabButton tab="discover" label="Discover" />
-      </div>
+      <RevealHeader className="top-3" backdrop="-inset-x-4 -inset-y-3 bg-brand-bg sm:-inset-x-6">
+        <div className="flex items-center gap-8">
+          <TabButton tab="my-plans" label="My plans" />
+          <TabButton tab="discover" label="Discover" />
+        </div>
+      </RevealHeader>
 
       {activeTab === 'discover' && (
         <div className="mt-5">

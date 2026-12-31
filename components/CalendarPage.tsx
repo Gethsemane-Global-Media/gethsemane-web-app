@@ -3,6 +3,7 @@ import { Plan } from '../types';
 import { ArrowLeftIcon } from './icons/ArrowLeftIcon';
 import { ChevronRightIcon } from './icons/ChevronRightIcon';
 import { daysBetween, formatPassages, getPlanDays } from '../utils/planSchedule';
+import { RevealHeader } from './RevealHeader';
 
 interface CalendarPageProps {
   plan: Plan;
@@ -72,21 +73,23 @@ const CalendarPage: React.FC<CalendarPageProps> = ({ plan, onNavigateBack }) => 
     const selectedReading = getReadingForDate(selectedDate);
 
     return (
-        <div className="bg-brand-bg min-h-screen max-w-md mx-auto flex flex-col p-6 pb-32 lg:max-w-4xl lg:pb-12 overflow-y-auto">
-            <header className="flex items-center h-16 shrink-0 -ml-2">
-                <button onClick={onNavigateBack} className="text-brand-primary p-2">
-                    <ArrowLeftIcon />
-                </button>
-                <div className="flex-grow text-center">
-                    <h1 className="text-xl font-semibold text-brand-primary">
-                        {currentDate.toLocaleString('default', { month: 'long', year: 'numeric' })}
-                    </h1>
-                </div>
-                <div className="flex items-center gap-2">
-                   <button onClick={() => changeMonth(-1)} className="text-brand-primary p-2 transform rotate-180"><ChevronRightIcon /></button>
-                   <button onClick={() => changeMonth(1)} className="text-brand-primary p-2"><ChevronRightIcon /></button>
-                </div>
-            </header>
+        <div className="bg-brand-bg min-h-screen max-w-md mx-auto flex flex-col p-6 pb-32 lg:max-w-4xl lg:pb-12">
+            <RevealHeader className="top-0 shrink-0" backdrop="-inset-x-6 inset-y-0 bg-brand-bg">
+              <header className="flex items-center h-16 shrink-0 -ml-2">
+                  <button onClick={onNavigateBack} className="text-brand-primary p-2">
+                      <ArrowLeftIcon />
+                  </button>
+                  <div className="flex-grow text-center">
+                      <h1 className="text-xl font-semibold text-brand-primary">
+                          {currentDate.toLocaleString('default', { month: 'long', year: 'numeric' })}
+                      </h1>
+                  </div>
+                  <div className="flex items-center gap-2">
+                     <button onClick={() => changeMonth(-1)} className="text-brand-primary p-2 transform rotate-180"><ChevronRightIcon /></button>
+                     <button onClick={() => changeMonth(1)} className="text-brand-primary p-2"><ChevronRightIcon /></button>
+                  </div>
+              </header>
+            </RevealHeader>
             <main className="flex-grow flex flex-col mt-4 pb-8">
                 <div className="grid grid-cols-7 gap-y-2 text-center text-brand-secondary text-sm">
                     {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(day => <div key={day}>{day}</div>)}

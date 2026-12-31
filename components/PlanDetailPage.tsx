@@ -4,6 +4,7 @@ import { ChevronLeftIcon } from './icons/ChevronLeftIcon';
 import { ChevronRightIcon } from './icons/ChevronRightIcon';
 import { ArrowRightIcon } from './icons/ArrowRightIcon';
 import { readingSpeed } from '../hooks/useReader';
+import { RevealHeader } from './RevealHeader';
 import {
   addDays,
   describePace,
@@ -40,15 +41,17 @@ const CircularProgress: React.FC<{ percent: number }> = ({ percent }) => {
 };
 
 const PlanDetailHeader: React.FC<{ onNavigateBack: () => void }> = ({ onNavigateBack }) => (
-  <header className="shrink-0 px-6 pt-4 pb-2">
-    <button
-      onClick={onNavigateBack}
-      className="text-brand-primary p-2 -ml-2 rounded-full hover:bg-gray-100 transition-colors cursor-pointer"
-      aria-label="Go back"
-    >
-      <ChevronLeftIcon size={28} />
-    </button>
-  </header>
+  <RevealHeader className="top-0 shrink-0">
+    <header className="shrink-0 px-6 pt-4 pb-2">
+      <button
+        onClick={onNavigateBack}
+        className="text-brand-primary p-2 -ml-2 rounded-full hover:bg-gray-100 transition-colors cursor-pointer"
+        aria-label="Go back"
+      >
+        <ChevronLeftIcon size={28} />
+      </button>
+    </header>
+  </RevealHeader>
 );
 
 interface PlanDetailPageProps {

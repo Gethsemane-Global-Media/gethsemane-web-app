@@ -55,6 +55,7 @@ import { GivingPage } from './GivingPage';
 import { Sermon, fetchSermon } from '../services/sermonService';
 import { MessageIcon } from './icons/MessageIcon';
 import Player from './player/Player';
+import { RevealHeader } from './RevealHeader';
 import {
   useDailyReminder,
   isTodayScheduled,
@@ -809,41 +810,43 @@ const MainApp: React.FC = () => {
 
       <div className={`flex flex-col flex-grow w-full lg:mx-auto lg:px-10 2xl:px-14 ${desktopContentWidth}`}>
         {!isHeaderHidden && currentView === 'home' ? (
-            <header className="flex items-center justify-between px-6 pt-5 pb-2 shrink-0">
-              <div className="flex items-center gap-2">
-                {/* Brand name removed from header as user is already in the app */}
-              </div>
-              <div className="flex items-center gap-3 ml-auto">
-                <button
-                  onClick={() => handleNavigation('announcements')}
-                  className="w-10 h-10 rounded-full bg-white border border-gray-200/80 shadow-xs flex items-center justify-center text-brand-dark hover:bg-gray-50 transition-colors cursor-pointer"
-                  aria-label="Announcements & Notifications"
-                  title="Notifications"
-                >
-                  <NotificationIcon size={18} />
-                </button>
-                <button
-                  onClick={() => handleNavigation('settings')}
-                  className="w-10 h-10 rounded-full bg-white border border-gray-200/80 shadow-xs flex items-center justify-center text-brand-dark hover:bg-gray-50 transition-colors cursor-pointer lg:hidden"
-                  aria-label="Settings"
-                  title="Settings"
-                >
-                  <SettingsIcon size={18} />
-                </button>
-                <button
-                  onClick={() => handleNavigation('editProfile')}
-                  className="w-10 h-10 rounded-full overflow-hidden border border-gray-200/80 shadow-xs flex items-center justify-center bg-gray-200 hover:opacity-90 transition-opacity cursor-pointer lg:hidden"
-                  aria-label="Profile Avatar"
-                  title="Profile"
-                >
-                  {profile.avatarUrl ? (
-                    <img src={profile.avatarUrl} alt={activeUserName} className="w-full h-full object-cover" />
-                  ) : (
-                    <AvatarIcon size={20} className="text-brand-dark" />
-                  )}
-                </button>
-              </div>
-            </header>
+            <RevealHeader className="top-0 shrink-0">
+              <header className="flex items-center justify-between px-6 pt-5 pb-2 shrink-0">
+                <div className="flex items-center gap-2">
+                  {/* Brand name removed from header as user is already in the app */}
+                </div>
+                <div className="flex items-center gap-3 ml-auto">
+                  <button
+                    onClick={() => handleNavigation('announcements')}
+                    className="w-10 h-10 rounded-full bg-white border border-gray-200/80 shadow-xs flex items-center justify-center text-brand-dark hover:bg-gray-50 transition-colors cursor-pointer"
+                    aria-label="Announcements & Notifications"
+                    title="Notifications"
+                  >
+                    <NotificationIcon size={18} />
+                  </button>
+                  <button
+                    onClick={() => handleNavigation('settings')}
+                    className="w-10 h-10 rounded-full bg-white border border-gray-200/80 shadow-xs flex items-center justify-center text-brand-dark hover:bg-gray-50 transition-colors cursor-pointer lg:hidden"
+                    aria-label="Settings"
+                    title="Settings"
+                  >
+                    <SettingsIcon size={18} />
+                  </button>
+                  <button
+                    onClick={() => handleNavigation('editProfile')}
+                    className="w-10 h-10 rounded-full overflow-hidden border border-gray-200/80 shadow-xs flex items-center justify-center bg-gray-200 hover:opacity-90 transition-opacity cursor-pointer lg:hidden"
+                    aria-label="Profile Avatar"
+                    title="Profile"
+                  >
+                    {profile.avatarUrl ? (
+                      <img src={profile.avatarUrl} alt={activeUserName} className="w-full h-full object-cover" />
+                    ) : (
+                      <AvatarIcon size={20} className="text-brand-dark" />
+                    )}
+                  </button>
+                </div>
+              </header>
+            </RevealHeader>
           ) : null}
 
         {currentView === 'home' && serviceSlot && (

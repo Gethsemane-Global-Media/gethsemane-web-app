@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { uploadUserAvatarApi } from '../services/authService';
 import { ArrowLeftIcon } from './icons/ArrowLeftIcon';
 import { CameraIcon } from './icons/CameraIcon';
+import { RevealHeader } from './RevealHeader';
 
 interface EditProfilePageProps {
   onNavigateBack: () => void;
@@ -148,15 +149,17 @@ const EditProfilePage: React.FC<EditProfilePageProps> = ({ onNavigateBack }) => 
 
   return (
     <div className="flex-grow p-6 flex flex-col min-h-screen bg-brand-bg lg:max-w-3xl lg:w-full lg:mx-auto">
-      <header className="flex items-center h-16 shrink-0">
-        <button
-          onClick={onNavigateBack}
-          className="text-brand-primary p-2 -ml-2 rounded-full hover:bg-gray-100 transition-colors cursor-pointer"
-          aria-label="Go back"
-        >
-          <ArrowLeftIcon />
-        </button>
-      </header>
+      <RevealHeader className="top-0 shrink-0" backdrop="-inset-x-6 inset-y-0 bg-brand-bg">
+        <header className="flex items-center h-16 shrink-0">
+          <button
+            onClick={onNavigateBack}
+            className="text-brand-primary p-2 -ml-2 rounded-full hover:bg-gray-100 transition-colors cursor-pointer"
+            aria-label="Go back"
+          >
+            <ArrowLeftIcon />
+          </button>
+        </header>
+      </RevealHeader>
 
       <main className="flex-grow flex flex-col pb-24 lg:pb-12">
         <h1 className="text-4xl font-medium text-brand-primary">Edit Profile</h1>

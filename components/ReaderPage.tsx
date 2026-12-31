@@ -26,6 +26,7 @@ import { VerseSheet } from './reader/VerseSheet';
 import { DisplaySheet } from './reader/DisplaySheet';
 import { NoteSheet } from './reader/NoteSheet';
 import { CompareSheet } from './reader/CompareSheet';
+import { RevealHeader } from './RevealHeader';
 
 interface ReaderPageErrorBoundaryState {
   hasError: boolean;
@@ -348,17 +349,19 @@ export default function ReaderPage({
         ) : (
           <div className="relative">
             {!plan && (
-              <div className="flex justify-between items-center gap-2 mb-6">
-                <button onClick={onOpenReferenceSelector} className="flex min-w-0 items-center gap-2 text-2xl font-medium text-reader-accent cursor-pointer" aria-label={`Select book and chapter, current is ${currentBook} ${currentChapter}`}>
-                  <span className="truncate">{currentBook} {currentChapter}</span>
-                  <span className="shrink-0"><ChevronDownIcon /></span>
-                </button>
-                <div className="flex shrink-0 items-center gap-1.5">
-                  {versionButton}
-                  {displayButton}
-                  <button onClick={() => onSearchingChange(true)} className="p-2.5 bg-reader-surface rounded-full border border-reader-border text-reader-accent cursor-pointer" aria-label="Search Bible"><SearchIcon size={20} /></button>
+              <RevealHeader className="-top-3 mb-6" backdrop="-inset-x-6 -inset-y-3 bg-reader-bg">
+                <div className="flex justify-between items-center gap-2">
+                  <button onClick={onOpenReferenceSelector} className="flex min-w-0 items-center gap-2 text-2xl font-medium text-reader-accent cursor-pointer" aria-label={`Select book and chapter, current is ${currentBook} ${currentChapter}`}>
+                    <span className="truncate">{currentBook} {currentChapter}</span>
+                    <span className="shrink-0"><ChevronDownIcon /></span>
+                  </button>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {versionButton}
+                    {displayButton}
+                    <button onClick={() => onSearchingChange(true)} className="p-2.5 bg-reader-surface rounded-full border border-reader-border text-reader-accent cursor-pointer" aria-label="Search Bible"><SearchIcon size={20} /></button>
+                  </div>
                 </div>
-              </div>
+              </RevealHeader>
             )}
             
             {isLoadingChapter ? (
