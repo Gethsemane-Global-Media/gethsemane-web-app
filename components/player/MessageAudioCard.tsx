@@ -4,6 +4,7 @@ import { playedLabel, resumePoint, useListeningRecord } from '../../services/lis
 import { Sermon, displayDuration } from '../../services/sermonService';
 import { useSubtitles } from '../../services/subtitleService';
 import { clock, roughly } from '../../utils/time';
+import { TelegramIcon } from '../icons/SocialIcons';
 import { Cover } from './Cover';
 import { DownloadRow } from './Download';
 import { PauseGlyph, PlayGlyph, Spinner, SubtitlesGlyph } from './icons';
@@ -73,6 +74,17 @@ export const MessageAudioCard: React.FC<{ sermon: Sermon }> = ({ sermon }) => {
           </div>
           {status === 'error' && <p className="mt-3 text-sm">Couldn’t reach the audio. Check your connection and try again.</p>}
           <DownloadRow sermon={sermon} />
+          {sermon.telegram_audio_url && (
+            <a
+              href={sermon.telegram_audio_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-1 inline-flex min-h-[44px] items-center gap-2 rounded-full px-3.5 text-sm font-semibold text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white sm:-ml-3.5"
+            >
+              <TelegramIcon className="h-5 w-5" />
+              Open in Telegram
+            </a>
+          )}
         </div>
       </div>
     </div>
