@@ -324,7 +324,7 @@ export const SermonLibraryPage: React.FC<Props> = ({ onNavigateToTracker, onSele
         </div>
 
         {/* Filter Chips Row */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs no-scrollbar">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs scrollbar-hide">
           <button
             onClick={() => setMediaFilter('all')}
             className={`px-2.5 py-1 rounded-lg font-semibold transition-all shrink-0 cursor-pointer text-[11px] ${

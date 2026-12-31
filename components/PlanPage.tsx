@@ -77,7 +77,7 @@ const PlanPage: React.FC<PlanPageProps> = ({
           </button>
 
           {/* Category filter pills */}
-          <div className="flex gap-2 mt-5 overflow-x-auto pb-1 no-scrollbar">
+          <div className="flex gap-2 mt-5 overflow-x-auto pb-1 scrollbar-hide">
             {CATEGORY_FILTERS.map(({ label, value }) => {
               const isActive = activeCategory === value;
               return (
