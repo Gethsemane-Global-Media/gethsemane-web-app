@@ -186,6 +186,21 @@ export const uploadUserAvatarApi = async (userId: number, imageBlobOrFile: Blob 
   return avatarUrl;
 };
 
+/** Read the profile saved on the server (latest name and photo). */
+export const getUserProfileApi = async (userId: number): Promise<AuthUser> => {
+  const response = await authorizedFetch(`${API_BASE_URL}/users/${userId}/profile`, {
+    headers: { Accept: 'application/json' },
+  });
+
+  if (!response.ok) {
+    const errData = await response.json().catch(() => ({}));
+    throw new Error(errData.message || 'Failed to load profile.');
+  }
+
+  const data = await response.json();
+  return data.user;
+};
+
 export const updateUserProfileApi = async (
   userId: number,
   payload: { name?: string; avatar_url?: string }

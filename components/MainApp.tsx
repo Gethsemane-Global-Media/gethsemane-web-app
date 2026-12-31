@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import HomePage from './HomePage';
 import SettingsPage from './SettingsPage';
 import EditProfilePage from './EditProfilePage';
@@ -33,6 +33,11 @@ import { SermonDetailPage } from './SermonDetailPage';
 import { sharedCode, takeWish } from '../services/guest';
 import { downloadsReady, saveAsFile, startDownload } from '../services/downloads';
 import { setFavourite } from '../services/favourites';
+import {
+  fetchUserPlans,
+  mergeUserPlans,
+  saveUserPlan,
+} from '../services/userSyncService';
 import { MessageTrackerPage } from './MessageTrackerPage';
 import { AnnouncementsPage } from './AnnouncementsPage';
 import { DiscipleshipPage } from './DiscipleshipPage';
@@ -92,6 +97,7 @@ const parseChapterRange = (chapters: string): { start: number; end: number } => 
 };
 
 const USER_PLANS_KEY = 'userPlans';
+const USER_PLANS_OWNER_KEY = 'userPlansOwnerId';
 
 const getDailyCompletionKey = (planId: string) => {
   const today = new Date().toISOString().split('T')[0];
@@ -258,6 +264,10 @@ const MainApp: React.FC = () => {
   const [notificationSettings, setNotificationSettings] = useState(getStoredNotificationSettings);
   const [serviceReminderSettings, setServiceReminderSettings] = useState(getStoredServiceReminderSettings);
   const { user } = useAuth();
+  const userId = user?.userId ?? user?.id;
+  const plansLoadedRef = useRef(false);
+  const userPlansRef = useRef(userPlans);
+  userPlansRef.current = userPlans;
 
   // Sync browser Back/Forward navigation with active view
   useEffect(() => {
@@ -288,6 +298,58 @@ const MainApp: React.FC = () => {
         console.error("Error saving user plans to localStorage:", error);
     }
   }, [userPlans]);
+
+  // Pull the account's plans from the server and merge them with the plans on
+  // this device, so plans made on the web and in the phone app stay in sync.
+  useEffect(() => {
+    if (!userId) {
+      plansLoadedRef.current = false;
+      return;
+    }
+    let cancelled = false;
+    plansLoadedRef.current = false;
+
+    const storedOwner = Number(window.localStorage.getItem(USER_PLANS_OWNER_KEY));
+    let localPlans = userPlansRef.current;
+    if (Number.isFinite(storedOwner) && storedOwner > 0 && storedOwner !== userId) {
+      // Plans left on this device by a different account: start clean.
+      localPlans = [];
+      setUserPlans([]);
+    }
+    try {
+      window.localStorage.setItem(USER_PLANS_OWNER_KEY, String(userId));
+    } catch {
+      // storage unavailable
+    }
+
+    (async () => {
+      let remotePlans: Plan[] = [];
+      try {
+        remotePlans = await fetchUserPlans(userId);
+      } catch {
+        // Offline: keep the local plans for now.
+      }
+      if (cancelled) return;
+      const { plans, toSave } = mergeUserPlans(localPlans, remotePlans);
+      setUserPlans(plans);
+      plansLoadedRef.current = true;
+      for (const plan of toSave) {
+        saveUserPlan(userId, plan).catch(() => {});
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  // Push local changes (create, start, join, progress) to the account.
+  useEffect(() => {
+    if (!userId || !plansLoadedRef.current) return;
+    for (const plan of userPlans) {
+      saveUserPlan(userId, plan).catch(() => {});
+    }
+  }, [userPlans, userId]);
 
   useEffect(() => {
     if (!activePlan) {

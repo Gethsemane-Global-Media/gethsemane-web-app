@@ -1,9 +1,10 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import {
   loginUser,
   registerUser,
   loginWithGoogleApi,
   linkStudentAccount,
+  getUserProfileApi,
   logoutApi,
   normalizeAvatarUrl,
   AuthUser,
@@ -115,6 +116,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       student: authUser.student || null,
     };
   };
+
+  // Refresh the name and photo from the server so a change made on the phone
+  // shows here on the next visit.
+  const refreshedUserIdRef = useRef<number | null>(null);
+  useEffect(() => {
+    const id = user?.userId ?? user?.id;
+    if (!id) {
+      refreshedUserIdRef.current = null;
+      return;
+    }
+    if (refreshedUserIdRef.current === id) return;
+    refreshedUserIdRef.current = id;
+    let cancelled = false;
+    getUserProfileApi(id)
+      .then((authUser) => {
+        if (cancelled) return;
+        const refreshed = transformUserToProfile(authUser);
+        const localOnlyPhoto =
+          user?.avatarUrl &&
+          (user.avatarUrl.startsWith('data:') || user.avatarUrl.startsWith('blob:'));
+        if (!refreshed.avatarUrl && localOnlyPhoto) {
+          refreshed.avatarUrl = user?.avatarUrl;
+        }
+        saveProfile(refreshed);
+      })
+      .catch(() => {
+        // Offline or server error: keep the saved local profile.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.userId, user?.id]);
 
   const login = async (email: string, pass: string): Promise<AuthUser> => {
     const authUser = await loginUser(email, pass);
