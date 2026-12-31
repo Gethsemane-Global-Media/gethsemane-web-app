@@ -19,6 +19,7 @@ import { EditIcon } from './icons/EditIcon';
 import { BookmarkIcon } from './icons/BookmarkIcon';
 import { useBookmarks } from '../hooks/useBookmarks';
 import { highlights, noteFor, notes } from '../hooks/useReader';
+import { versionLanguage } from '../data/bibleVersions';
 import { useChapterSwipe } from '../hooks/useChapterSwipe';
 import { highlightBackground } from '../data/readerThemes';
 import { Bookmark } from '../types';
@@ -254,6 +255,10 @@ export default function ReaderPage({
   const highlightedResults = useMemo(() => searchResults.map(r => ({ ...r, html: highlightText(r.text, searchQuery) })), [searchResults, searchQuery, highlightText]);
   const onSearchSubmit = useCallback((e: React.FormEvent) => { e.preventDefault(); performSearch(); }, [performSearch]);
 
+  const language = versionLanguage(currentVersion);
+  // An English voice can't read Yoruba, Hausa or Igbo, and few devices have a voice that can.
+  const canListen = language === 'en' || speechSynthesis.getVoices().some((voice) => voice.lang.toLowerCase().startsWith(language));
+
   const handleToggleAudio = useCallback(() => {
     if (isPlaying) {
       speechSynthesis.cancel();
@@ -269,12 +274,13 @@ export default function ReaderPage({
       
       const textToSpeak = parsedVerses.map(v => v.text).join(' ');
       const utterance = new SpeechSynthesisUtterance(textToSpeak);
+      utterance.lang = language;
       utterance.onend = () => setIsPlaying(false);
       utterance.onerror = (e) => { console.error('Speech error', e); setIsPlaying(false); };
       speechSynthesis.speak(utterance);
       setIsPlaying(true);
     }
-  }, [isPlaying, parsedVerses]);
+  }, [isPlaying, parsedVerses, language]);
 
   const versionButton = (
     <button
@@ -338,7 +344,7 @@ export default function ReaderPage({
                 {highlightedResults.map((result, index) => (
                   <button key={`${result.book}-${result.chapter}-${result.verse}-${index}`} onClick={() => handleResultClick(result)} className="w-full text-left bg-reader-surface p-4 rounded-xl border border-reader-border cursor-pointer">
                     <p className="font-semibold text-reader-text">{result.book} {result.chapter}:{result.verse}</p>
-                    <p className="mt-2 text-reader-muted text-base leading-relaxed" dangerouslySetInnerHTML={{ __html: result.html }} />
+                    <p className="mt-2 text-reader-muted text-base leading-relaxed" lang={language} dangerouslySetInnerHTML={{ __html: result.html }} />
                   </button>
                 ))}
                 {searchQuery && searchResults.length === 0 && <p className="text-center py-10 text-reader-muted">No results found.</p>}
@@ -402,7 +408,7 @@ export default function ReaderPage({
                               {verse.number}
                             </span>
                             <span className="flex-1 leading-relaxed">
-                              <span className="reader-verse-text" style={color && { background: highlightBackground(color) }}>
+                              <span lang={language} className="reader-verse-text" style={color && { background: highlightBackground(color) }}>
                                 {verse.text}
                               </span>
                             </span>
@@ -439,7 +445,7 @@ export default function ReaderPage({
         <div className="fixed bottom-[calc(5.9rem+var(--player-space))] left-0 right-0 max-w-md mx-auto z-20 pointer-events-none lg:bottom-[calc(1rem+var(--player-space))] lg:left-64 lg:max-w-5xl">
           <div className="flex justify-between items-center px-5 py-2 pointer-events-auto lg:justify-center lg:gap-6">
             <button onClick={handlePrevChapter} disabled={!canGoPrevChapter} className="w-12 h-12 rounded-full bg-reader-surface border border-reader-border shadow-md flex items-center justify-center text-reader-accent disabled:opacity-40 cursor-pointer disabled:cursor-default" aria-label="Previous chapter"><ChevronLeftIcon /></button>
-            <button onClick={handleToggleAudio} className="w-12 h-12 rounded-full bg-reader-surface border border-reader-border shadow-md flex items-center justify-center text-reader-text cursor-pointer" aria-label={isPlaying ? "Stop audio scripture" : "Play audio scripture"}>{isPlaying ? <PauseIcon /> : <PlayIcon />}</button>
+            <button onClick={handleToggleAudio} disabled={!canListen} className="w-12 h-12 rounded-full bg-reader-surface border border-reader-border shadow-md flex items-center justify-center text-reader-text cursor-pointer disabled:invisible" aria-label={isPlaying ? "Stop audio scripture" : "Play audio scripture"}>{isPlaying ? <PauseIcon /> : <PlayIcon />}</button>
             <button onClick={handleNextChapter} disabled={!canGoNextChapter || isLastInPlan} className="w-12 h-12 rounded-full bg-reader-surface border border-reader-border shadow-md flex items-center justify-center text-reader-accent disabled:opacity-40 cursor-pointer disabled:cursor-default" aria-label="Next chapter"><ChevronRightIcon /></button>
           </div>
         </div>

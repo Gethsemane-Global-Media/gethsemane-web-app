@@ -114,6 +114,8 @@
       .bible-chrome.app-menu .menu-hint { color: var(--reader-muted); }
       .bible-chrome.app-menu .menu-logo { background: #F9FFF5; }
 
+      /* The app's lettering has no dotted or hooked letters, which would mix two styles in one word. */
+      :lang(yo), :lang(ha), :lang(ig) { font-family: system-ui, Roboto, 'Noto Sans', sans-serif; }
       .reader-verse:focus-visible { outline: 2px solid var(--reader-accent); outline-offset: 2px; }
       .reader-verse-text { box-decoration-break: clone; -webkit-box-decoration-break: clone; border-radius: 4px; padding: 0.1em 0; }
       .reader-verse[aria-pressed='true'] .reader-verse-text {
