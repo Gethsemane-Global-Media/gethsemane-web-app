@@ -116,7 +116,7 @@ const OnboardingPage: React.FC<OnboardingPageProps> = ({ onOnboardingComplete })
   
   return (
     <div 
-      className="bg-brand-bg min-h-screen max-w-md mx-auto flex flex-col relative overflow-hidden select-none"
+      className="always-light bg-brand-bg min-h-screen max-w-md mx-auto flex flex-col relative overflow-hidden select-none"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}

@@ -20,7 +20,7 @@ export const SeekBar: React.FC<{ tone: 'light' | 'dark'; layout?: 'below' | 'inl
   const percent = duration ? (shown / duration) * 100 : 0;
   const loaded = duration ? Math.max(percent, (buffered / duration) * 100) : 0;
   const [fill, rail, ahead] =
-    tone === 'dark' ? ['#B9DB9D', 'rgba(255,255,255,.18)', 'rgba(255,255,255,.34)'] : ['#3F7800', '#E3E8DD', '#C5D4B6'];
+    tone === 'dark' ? ['#B9DB9D', 'rgba(255,255,255,.18)', 'rgba(255,255,255,.34)'] : ['rgb(var(--line-green))', 'rgb(var(--bg-gray-200))', 'rgb(var(--bg-gray-400))'];
   const text = tone === 'dark' ? 'text-white/75' : 'text-brand-neutral';
 
   const release = () => {

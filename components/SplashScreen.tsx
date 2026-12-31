@@ -7,7 +7,7 @@ const SplashScreen: React.FC = () => {
         <img
           src="/images/logos/gkni-logo.png"
           alt="Gethsemane Kingdom Network Int'l"
-          className="w-[230px] h-[230px] rounded-full object-contain"
+          className="brand-logo w-[230px] h-[230px] rounded-full object-contain"
         />
       </div>
     </div>

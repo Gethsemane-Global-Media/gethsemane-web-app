@@ -154,7 +154,7 @@ const ShareModal: React.FC<ShareModalProps> = ({
         aria-labelledby="share-card-title"
       >
         <div
-          className="animate-share-card w-full max-w-[340px] overflow-hidden rounded-[28px] shadow-[0_30px_70px_-20px_rgba(9,13,22,0.65)]"
+          className="always-light animate-share-card w-full max-w-[340px] overflow-hidden rounded-[28px] shadow-[0_30px_70px_-20px_rgba(9,13,22,0.65)]"
           onClick={(event) => event.stopPropagation()}
         >
           {/* Stub: what is being shared */}
@@ -251,7 +251,7 @@ const ShareModal: React.FC<ShareModalProps> = ({
                 href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-2.5 text-[12.5px] font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+                className="flex items-center justify-center gap-1.5 rounded-full border border-white/25 bg-brand-white/10 px-3 py-2.5 text-[12.5px] font-semibold text-white backdrop-blur-sm transition-colors hover:bg-brand-white/20"
               >
                 <WhatsAppIcon size={15} />
                 <span>WhatsApp</span>

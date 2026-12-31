@@ -140,7 +140,7 @@ export const DownloadGlyph: React.FC<IconProps> = (props) => (
 export const OnDeviceGlyph: React.FC<IconProps> = ({ className = 'w-6 h-6' }) => (
   <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
     <circle cx="12" cy="12" r="9.5" fill="currentColor" />
-    <path d="M12 7v8M8.5 11.8L12 15.3l3.5-3.5" fill="none" stroke="var(--glyph-hole, #fff)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M12 7v8M8.5 11.8L12 15.3l3.5-3.5" fill="none" stroke="var(--glyph-hole, rgb(var(--bg-card)))" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 

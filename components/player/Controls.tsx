@@ -45,7 +45,7 @@ export const Transport: React.FC<{ size: 'large' | 'compact' }> = ({ size }) => 
   const inSeries = usePlayer((p) => p.series.length > 1);
   const large = size === 'large';
   const side = `flex items-center justify-center rounded-full transition-colors disabled:opacity-30 ${focusRing} ${
-    large ? 'h-14 w-14 hover:bg-white/10' : 'h-11 w-11 hover:bg-brand-nav-active-bg'
+    large ? 'h-14 w-14 hover:bg-brand-white/10' : 'h-11 w-11 hover:bg-brand-nav-active-bg'
   }`;
   const nextPlays = usePlayer((p) => Boolean(nextUp(1, p)));
   const previousPlays = usePlayer((p) => Boolean(nextUp(-1, p)));

@@ -105,7 +105,7 @@ const DownloadAll: React.FC<{ favourites: Sermon[] }> = ({ favourites }) => {
         </p>
       )}
       {missing > 0 && (
-        <p role="alert" className="w-full rounded-2xl bg-[#FBF3E6] px-4 py-3 text-sm leading-relaxed text-[#6B4410]">
+        <p role="alert" className="w-full rounded-2xl bg-brand-notice px-4 py-3 text-sm leading-relaxed text-brand-notice">
           They don’t all fit on this device: about {fileSize(missing)} more space is needed. You can still download them one by one.
         </p>
       )}

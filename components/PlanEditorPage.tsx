@@ -331,7 +331,7 @@ const PlanEditorPage: React.FC<PlanEditorPageProps> = ({
                 role="radio"
                 aria-checked={pace === value}
                 onClick={() => choosePace(value)}
-                className={`flex-1 rounded-xl px-1 py-2.5 text-[13px] font-semibold cursor-pointer ${pace === value ? 'bg-white text-brand-dark shadow-xs' : 'text-brand-neutral'}`}
+                className={`flex-1 rounded-xl px-1 py-2.5 text-[13px] font-semibold cursor-pointer ${pace === value ? 'bg-white dark:bg-gray-300 text-brand-dark shadow-xs' : 'text-brand-neutral'}`}
               >
                 {label}
               </button>
