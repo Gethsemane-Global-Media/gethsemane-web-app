@@ -3,6 +3,8 @@ import { PlusCircleIcon } from './icons/PlusCircleIcon';
 import { PlayCircleIcon } from './icons/PlayCircleIcon';
 import { NotificationIcon } from './icons/NotificationIcon';
 import { ShareIcon } from './icons/ShareIcon';
+import { DownloadIcon } from './icons/DownloadIcon';
+import { APP_DOWNLOAD_URL } from '../services/appDownload';
 import { TelegramIcon, YouTubeIcon, FacebookIcon, InstagramIcon } from './icons/SocialIcons';
 import { WhatsAppIcon } from './icons/WhatsAppIcon';
 import { useUserProfile } from '../hooks/useUserProfile';
@@ -86,6 +88,17 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
               <span>{item.label}</span>
             </button>
           ))}
+
+          <a
+            href={APP_DOWNLOAD_URL}
+            download="gethsemane-app.apk"
+            className="flex items-center w-full text-left gap-4 text-brand-dark text-base sm:text-lg hover:text-brand-accent transition-colors cursor-pointer"
+          >
+            <span className="text-brand-primary shrink-0">
+              <DownloadIcon size={24} />
+            </span>
+            <span>Download the app</span>
+          </a>
 
           <button
             onClick={logout}
