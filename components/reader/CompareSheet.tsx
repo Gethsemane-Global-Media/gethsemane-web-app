@@ -7,7 +7,7 @@ import { Sheet } from './Sheet';
 
 /** The selected verses in every version. */
 export const CompareSheet: React.FC<{ verses: Bookmark[]; onClose: () => void }> = ({ verses, onClose }) => {
-  const [texts, setTexts] = useState<Record<string, { verse: number; text: string }[]>>({});
+  const [texts, setTexts] = useState<Record<string, { verse: number; text: string }[] | null>>({});
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -16,7 +16,8 @@ export const CompareSheet: React.FC<{ verses: Bookmark[]; onClose: () => void }>
     Promise.all(
       BIBLE_VERSIONS.map(async ({ short }) => {
         const chapter = parseChapterText(await getChapterText(short, verses[0].book, verses[0].chapter));
-        return [short, chapter.filter((item) => wanted.has(item.verse))] as const;
+        // A chapter that could not load comes back as a single message, not as verses.
+        return [short, chapter.length > 1 ? chapter.filter((item) => wanted.has(item.verse)) : null] as const;
       })
     ).then((entries) => {
       if (!isOpen) return;
@@ -41,14 +42,16 @@ export const CompareSheet: React.FC<{ verses: Bookmark[]; onClose: () => void }>
               </h3>
               <div className="mt-2 space-y-2 leading-relaxed">
                 {texts[short]?.length ? (
-                  texts[short].map(({ verse, text }) => (
+                  texts[short]?.map(({ verse, text }) => (
                     <p key={verse}>
                       {verses.length > 1 && <sup className="mr-1 text-reader-muted">{verse}</sup>}
                       {text}
                     </p>
                   ))
                 ) : (
-                  <p className="text-reader-muted">This version isn’t available right now.</p>
+                  <p className="text-reader-muted">
+                    {texts[short] ? 'This version doesn’t include this verse.' : 'This version isn’t available right now.'}
+                  </p>
                 )}
               </div>
             </article>

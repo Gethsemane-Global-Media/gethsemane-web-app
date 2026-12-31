@@ -1,6 +1,8 @@
-const CACHE_VERSION = 'gethsemane-app-v7';
+const CACHE_VERSION = 'gethsemane-app-v8';
 // Bible versions people downloaded for offline reading. They outlive app updates.
 const BIBLES = 'gethsemane-bible-';
+// Downloaded books whose text was corrected in this version, fetched again once.
+const CORRECTED = ['philippians', '1-thessalonians', 'hebrews', 'revelation'].map((book) => `/bible/kjv/${book}.json`);
 const STATIC_ASSETS = ['/manifest.json', '/images/logos/gkni-logo.png'];
 
 // The app's styling and lettering come from these addresses.
@@ -52,6 +54,19 @@ const keepLettering = async () => {
   await Promise.all((css.match(/https:\/\/fonts\.gstatic\.com\/[^)]+/g) || []).map((url) => keep(cache, url)));
 };
 
+// The old copy stays until the new one is here, so a download never gets a gap.
+const refreshCorrected = async () => {
+  if (!(await caches.has(`${BIBLES}kjv`))) return;
+  const cache = await caches.open(`${BIBLES}kjv`);
+  await Promise.allSettled(
+    CORRECTED.map(async (address) => {
+      if (!(await cache.match(address, ANY))) return;
+      const response = await fetch(address, { cache: 'reload' });
+      if (response.ok) await cache.put(address, response);
+    })
+  );
+};
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
@@ -65,7 +80,10 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE_VERSION && !key.startsWith(BIBLES)).map((key) => caches.delete(key))))
+    Promise.all([
+      caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE_VERSION && !key.startsWith(BIBLES)).map((key) => caches.delete(key)))),
+      refreshCorrected(),
+    ])
   );
   self.clients.claim();
 });
