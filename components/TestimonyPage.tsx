@@ -102,7 +102,7 @@ export const TestimonyPage: React.FC<Props> = ({ onNavigateBack }) => {
           <>
             <h1 className="text-3xl font-bold text-brand-dark">Share your testimony</h1>
             <p className="mt-2 text-base leading-relaxed text-brand-neutral">
-              Tell us what God has done for you. It goes to the ministry team.
+              Tell us what God has done for you. The ministry may share it to encourage others.
             </p>
 
             <form onSubmit={onSubmit} className="mt-8 space-y-6">
@@ -185,19 +185,6 @@ export const TestimonyPage: React.FC<Props> = ({ onNavigateBack }) => {
                   />
                 </Field>
               </div>
-
-              <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-gray-200 bg-white p-4">
-                <input
-                  type="checkbox"
-                  checked={draft.may_share}
-                  onChange={(event) => change({ may_share: event.target.checked })}
-                  className="mt-0.5 h-5 w-5 shrink-0 accent-[#3F7800]"
-                />
-                <span>
-                  <span className="block text-[15px] font-semibold text-brand-dark">The ministry may share this publicly</span>
-                  <span className="mt-0.5 block text-sm text-brand-neutral">Leave it empty to keep it between you and the ministry team.</span>
-                </span>
-              </label>
 
               {error && (
                 <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-[15px] text-red-800">
