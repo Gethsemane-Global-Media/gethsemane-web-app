@@ -4,6 +4,7 @@ import { Plan } from '../types';
 import { readingSpeed } from '../hooks/useReader';
 import { formatMinutes, formatPassages, getPlanToday, readingMinutes } from '../utils/planSchedule';
 import { CalendarIcon } from './icons/CalendarIcon';
+import { TestimonyIcon } from './icons/TestimonyIcon';
 import { RefreshIcon } from './icons/RefreshIcon';
 import { TelegramIcon, YouTubeIcon, FacebookIcon, InstagramIcon } from './icons/SocialIcons';
 import { WhatsAppIcon } from './icons/WhatsAppIcon';
@@ -38,6 +39,7 @@ interface HomePageProps {
   onNavigateToAnnouncements?: () => void;
   onNavigateToDiscipleship?: () => void;
   onNavigateToGiving?: () => void;
+  onNavigateToTestimony?: () => void;
   onNavigateToBible?: () => void;
   onNavigateToSermons?: () => void;
 }
@@ -51,6 +53,7 @@ const HomePage: React.FC<HomePageProps> = ({
   onNavigateToAnnouncements,
   onNavigateToDiscipleship,
   onNavigateToGiving,
+  onNavigateToTestimony,
   onNavigateToBible,
   onNavigateToSermons,
 }) => {
@@ -310,6 +313,21 @@ const HomePage: React.FC<HomePageProps> = ({
             <div>
               <h4 className="text-xs font-bold text-brand-dark">Giving</h4>
               <p className="text-[10px] text-brand-secondary mt-0.5">Tithes, Seeds & Partners</p>
+            </div>
+          </button>
+        )}
+
+        {onNavigateToTestimony && (
+          <button
+            onClick={onNavigateToTestimony}
+            className="col-span-2 flex items-center gap-3 p-4 rounded-3xl bg-white border border-gray-200 shadow-xs hover:shadow-md hover:border-brand-green/30 text-left transition-all cursor-pointer"
+          >
+            <div className="w-10 h-10 shrink-0 rounded-xl bg-brand-green/10 text-brand-green flex items-center justify-center">
+              <TestimonyIcon />
+            </div>
+            <div>
+              <h4 className="text-sm font-bold text-brand-dark">Share your testimony</h4>
+              <p className="text-xs text-brand-secondary mt-0.5">Tell us what God has done for you</p>
             </div>
           </button>
         )}

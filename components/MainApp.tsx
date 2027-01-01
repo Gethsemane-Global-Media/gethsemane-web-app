@@ -56,6 +56,8 @@ import { MessageTrackerPage } from './MessageTrackerPage';
 import { AnnouncementsPage } from './AnnouncementsPage';
 import { DiscipleshipPage } from './DiscipleshipPage';
 import { GivingPage } from './GivingPage';
+import { TestimonyPage } from './TestimonyPage';
+import { TestimonyIcon } from './icons/TestimonyIcon';
 import { Sermon, fetchSermon } from '../services/sermonService';
 import { MessageIcon } from './icons/MessageIcon';
 import Player from './player/Player';
@@ -77,6 +79,7 @@ type AppView =
   | 'announcements'
   | 'discipleship'
   | 'giving'
+  | 'testimony'
   | 'plan'
   | 'settings'
   | 'editProfile'
@@ -112,6 +115,7 @@ const viewFromHash = (): AppView => {
     case 'announcements': return 'announcements';
     case 'discipleship': return 'discipleship';
     case 'giving': return 'giving';
+    case 'testimony': return 'testimony';
     case 'plans':
     case 'plan': return 'plan';
     case 'settings': return 'settings';
@@ -137,6 +141,7 @@ const hashFromView = (view: AppView): string => {
     case 'announcements': return '#/announcements';
     case 'discipleship': return '#/discipleship';
     case 'giving': return '#/giving';
+    case 'testimony': return '#/testimony';
     case 'plan': return '#/plans';
     case 'settings': return '#/settings';
     case 'editProfile': return '#/profile';
@@ -183,6 +188,7 @@ const SIDEBAR_ITEMS: SidebarItem[] = [
   { view: 'announcements', label: 'Announcements', icon: <NotificationIcon size={20} /> },
   { view: 'discipleship', label: 'Discipleship', icon: <DiscipleshipNavIcon /> },
   { view: 'giving', label: 'Giving', icon: <GivingNavIcon /> },
+  { view: 'testimony', label: 'Share a testimony', icon: <TestimonyIcon /> },
   { view: 'settings', label: 'Settings', icon: <SettingsIcon size={20} /> },
 ];
 
@@ -591,6 +597,7 @@ const MainApp: React.FC = () => {
                   onNavigateToAnnouncements={() => handleNavigation('announcements')}
                   onNavigateToDiscipleship={() => handleNavigation('discipleship')}
                   onNavigateToGiving={() => handleNavigation('giving')}
+                  onNavigateToTestimony={() => handleNavigation('testimony')}
                   onNavigateToBible={() => handleNavigation('bible')}
                   onNavigateToSermons={() => handleNavigation('sermons')}
                 />;
@@ -684,6 +691,8 @@ const MainApp: React.FC = () => {
         return <DiscipleshipPage onNavigateBack={() => handleNavigation('home')} />;
       case 'giving':
         return <GivingPage onNavigateBack={() => handleNavigation('home')} />;
+      case 'testimony':
+        return <TestimonyPage onNavigateBack={() => handleNavigation('home')} />;
       default:
         return <HomePage 
                   userProfile={profile} 
@@ -694,6 +703,7 @@ const MainApp: React.FC = () => {
                   onNavigateToAnnouncements={() => handleNavigation('announcements')}
                   onNavigateToDiscipleship={() => handleNavigation('discipleship')}
                   onNavigateToGiving={() => handleNavigation('giving')}
+                  onNavigateToTestimony={() => handleNavigation('testimony')}
                   onNavigateToBible={() => handleNavigation('bible')}
                   onNavigateToSermons={() => handleNavigation('sermons')}
                 />;
@@ -763,6 +773,7 @@ const MainApp: React.FC = () => {
     'announcements',
     'discipleship',
     'giving',
+    'testimony',
     'readingCompleted',
     'bookmarks'
   ].includes(currentView);
