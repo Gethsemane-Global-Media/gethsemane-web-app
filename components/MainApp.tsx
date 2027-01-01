@@ -57,6 +57,7 @@ import { AnnouncementsPage } from './AnnouncementsPage';
 import { DiscipleshipPage } from './DiscipleshipPage';
 import { GivingPage } from './GivingPage';
 import { TestimonyPage } from './TestimonyPage';
+import { StudentAccountPage } from './StudentAccountPage';
 import { TestimonyIcon } from './icons/TestimonyIcon';
 import { Sermon, fetchSermon } from '../services/sermonService';
 import { MessageIcon } from './icons/MessageIcon';
@@ -83,6 +84,7 @@ type AppView =
   | 'plan'
   | 'settings'
   | 'editProfile'
+  | 'studentAccount'
   | 'notificationSettings'
   | 'createPlan'
   | 'planDetail'
@@ -121,6 +123,7 @@ const viewFromHash = (): AppView => {
     case 'settings': return 'settings';
     case 'profile':
     case 'editProfile': return 'editProfile';
+    case 'student-account': return 'studentAccount';
     case 'notifications-settings': return 'notificationSettings';
     case 'create-plan': return 'createPlan';
     case 'plan-detail': return 'planDetail';
@@ -145,6 +148,7 @@ const hashFromView = (view: AppView): string => {
     case 'plan': return '#/plans';
     case 'settings': return '#/settings';
     case 'editProfile': return '#/profile';
+    case 'studentAccount': return '#/student-account';
     case 'notificationSettings': return '#/notifications-settings';
     case 'createPlan': return '#/create-plan';
     case 'planDetail': return '#/plan-detail';
@@ -224,6 +228,7 @@ const MainApp: React.FC = () => {
   const isAppDark = useIsDark();
   const visiblePlans = useMemo(() => userPlans.filter(plan => !plan.removed), [userPlans]);
   const userId = user?.userId ?? user?.id;
+  const studentId = user?.student?.id;
   const plansLoadedRef = useRef(false);
   const userPlansRef = useRef(userPlans);
   userPlansRef.current = userPlans;
@@ -265,6 +270,7 @@ const MainApp: React.FC = () => {
 
   // Pull the account's plans from the server and merge them with the plans on
   // this device, so plans made on the web and in the phone app stay in sync.
+  // Linking a student account can bring in more plans, so it runs then too.
   useEffect(() => {
     if (!userId) {
       plansLoadedRef.current = false;
@@ -305,7 +311,7 @@ const MainApp: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [userId]);
+  }, [userId, studentId]);
 
   useEffect(() => {
     if (!userPlansRef.current.some(plan => plan.groupStart && !plan.removed)) return;
@@ -622,6 +628,7 @@ const MainApp: React.FC = () => {
       case 'settings':
         return <SettingsPage 
                   onNavigateToEditProfile={() => handleNavigation('editProfile')} 
+                  onNavigateToStudentAccount={() => handleNavigation('studentAccount')}
                   onNavigateToNotificationSettings={() => handleNavigation('notificationSettings')}
                   onNavigateToCreatePlan={() => openEditor(null)}
                   onNavigateToBookmarks={() => handleNavigation('bookmarks')}
@@ -629,6 +636,8 @@ const MainApp: React.FC = () => {
                 />;
       case 'editProfile':
         return <EditProfilePage onNavigateBack={() => handleNavigation('settings')} />;
+      case 'studentAccount':
+        return <StudentAccountPage onNavigateBack={() => handleNavigation('settings')} />;
       case 'notificationSettings':
         return <NotificationSettingsPage onNavigateBack={() => handleNavigation('settings')} />;
       case 'createPlan':
@@ -711,7 +720,7 @@ const MainApp: React.FC = () => {
   };
   
   const NavButton: React.FC<{ tab: 'home' | 'bible' | 'sermons' | 'plan' | 'settings'; label: string; icon: React.ReactNode }> = ({ tab, label, icon }) => {
-    const isSettingsSubView = ['editProfile', 'notificationSettings', 'bookmarks'].includes(currentView);
+    const isSettingsSubView = ['editProfile', 'studentAccount', 'notificationSettings', 'bookmarks'].includes(currentView);
     const isPlanSubView = ['planDetail', 'createPlan', 'calendar', 'readingCompleted'].includes(currentView);
     const isSermonSubView = ['messageTracker', 'sermonDetail'].includes(currentView);
     const isActive = currentView === tab || (tab === 'settings' && isSettingsSubView) || (tab === 'plan' && isPlanSubView) || (tab === 'sermons' && isSermonSubView);

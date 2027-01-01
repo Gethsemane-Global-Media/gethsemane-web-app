@@ -3,6 +3,7 @@ import { PlusCircleIcon } from './icons/PlusCircleIcon';
 import { BookmarkIcon } from './icons/BookmarkIcon';
 import { PlayCircleIcon } from './icons/PlayCircleIcon';
 import { NotificationIcon } from './icons/NotificationIcon';
+import { StudentIcon } from './icons/StudentIcon';
 import { ShareIcon } from './icons/ShareIcon';
 import { DownloadIcon } from './icons/DownloadIcon';
 import { APP_DOWNLOAD_URL } from '../services/appDownload';
@@ -21,6 +22,7 @@ const APPEARANCES: { value: Appearance; label: string }[] = [
 
 interface SettingsPageProps {
   onNavigateToEditProfile: () => void;
+  onNavigateToStudentAccount: () => void;
   onNavigateToNotificationSettings: () => void;
   onNavigateToCreatePlan: () => void;
   onNavigateToBookmarks: () => void;
@@ -29,6 +31,7 @@ interface SettingsPageProps {
 
 const SettingsPage: React.FC<SettingsPageProps> = ({
   onNavigateToEditProfile,
+  onNavigateToStudentAccount,
   onNavigateToNotificationSettings,
   onNavigateToCreatePlan,
   onNavigateToBookmarks,
@@ -44,6 +47,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
   const displayAvatar = user?.avatarUrl || profile.avatarUrl;
 
   const settingsItems = [
+    { icon: <StudentIcon />, label: user?.student ? 'Student account' : 'Link your student account', onClick: onNavigateToStudentAccount },
     { icon: <PlusCircleIcon />, label: 'Create Bible plans', onClick: onNavigateToCreatePlan },
     { icon: <BookmarkIcon aria-label="" />, label: 'Saved verses, highlights and notes', onClick: onNavigateToBookmarks },
     { icon: <PlayCircleIcon />, label: 'Audio Scripture', onClick: () => {} },
