@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { getApiBaseUrl } from '../utils/apiConfig';
 import { authorizedFetch, getAuthToken } from '../utils/authToken';
+import { newKey } from '../utils/newKey';
 import { getPlayer, togglePlay } from './audioPlayer';
 import { needsAccount } from './guest';
 import { currentOwner } from './listeningStore';
@@ -187,13 +188,6 @@ const thank = (thanks: string): void => {
   set({ thanks });
   thanksTimer = window.setTimeout(() => set({ thanks: null }), THANKS_MS);
 };
-
-const newKey = (): string =>
-  crypto.randomUUID?.() ??
-  // Older phones don't have randomUUID.
-  '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (digit) =>
-    (Number(digit) ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (Number(digit) / 4)))).toString(16)
-  );
 
 export const sendReport = async (sermon: Sermon, line: SubtitleLine, word: string, note: string): Promise<void> => {
   const owner = currentOwner();
