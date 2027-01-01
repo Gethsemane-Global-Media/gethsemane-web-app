@@ -1,6 +1,6 @@
 # Bible texts
 
-- `kjv`: King James Version, public domain.
+- `kjv`: King James Version (1769 text), public domain, from https://ebible.org/Scriptures/eng-kjv2006_usfm.zip (see `scripts/build-kjv.mjs`).
 - `bsb`: Berean Standard Bible, public domain (https://berean.bible/licensing.htm).
 - `web`: World English Bible, public domain (https://ebible.org/publicdomain.htm). "World English Bible" is a trademark of eBible.org.
 - `yoruba`: Biblica® Open Yoruba Contemporary Bible™. Copyright © 2009, 2017 by Biblica, Inc.
