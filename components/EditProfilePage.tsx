@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useUserProfile, UserProfile } from '../hooks/useUserProfile';
 import { useAuth } from '../context/AuthContext';
-import { uploadUserAvatarApi } from '../services/authService';
+import { updateUserProfileApi, uploadUserAvatarApi } from '../services/authService';
 import { ArrowLeftIcon } from './icons/ArrowLeftIcon';
 import { CameraIcon } from './icons/CameraIcon';
 import { RevealHeader } from './RevealHeader';
@@ -107,10 +107,16 @@ const EditProfilePage: React.FC<EditProfilePageProps> = ({ onNavigateBack }) => 
 
   const handleSave = async () => {
     if (isUploading) return;
+    const name = formData.name.trim();
+    if (!name) {
+      setUploadWarning('Enter a name.');
+      return;
+    }
     setIsUploading(true);
     setUploadWarning(null);
     let finalAvatarUrl = formData.avatarUrl;
     let photoLocalOnly = false;
+    let nameSaved = true;
 
     try {
       if (user?.id && selectedBlob) {
@@ -121,11 +127,24 @@ const EditProfilePage: React.FC<EditProfilePageProps> = ({ onNavigateBack }) => 
           photoLocalOnly = true;
         }
       }
+      if (user?.id && name !== user.name) {
+        try {
+          await updateUserProfileApi(user.id, { name });
+        } catch (apiError) {
+          console.warn('The name could not be saved:', apiError);
+          nameSaved = false;
+        }
+      }
     } finally {
       setIsUploading(false);
     }
 
-    const updatedFormData = { ...formData, avatarUrl: finalAvatarUrl };
+    if (!nameSaved) {
+      setUploadWarning('Your name could not be saved. Check your connection and press Save Changes to try again.');
+      return;
+    }
+
+    const updatedFormData = { ...formData, name, avatarUrl: finalAvatarUrl };
     updateProfile(updatedFormData);
 
     if (user) {
@@ -214,7 +233,7 @@ const EditProfilePage: React.FC<EditProfilePageProps> = ({ onNavigateBack }) => 
 
         <section className="mt-10 space-y-6">
           <div>
-            <label htmlFor="name" className="text-sm font-medium text-brand-dark">Full name</label>
+            <label htmlFor="name" className="text-sm font-medium text-brand-dark">Name in the app</label>
             <input
               id="name"
               name="name"
@@ -222,8 +241,14 @@ const EditProfilePage: React.FC<EditProfilePageProps> = ({ onNavigateBack }) => 
               value={formData.name}
               onChange={handleChange}
               className="w-full p-4 mt-1 bg-white rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-accent text-brand-dark font-medium"
-              aria-label="Full name"
+              maxLength={255}
+              aria-describedby={user?.student ? 'name-note' : undefined}
             />
+            {user?.student && (
+              <p id="name-note" className="mt-2 text-sm text-brand-neutral">
+                This is the name shown in the app. Your school record stays {user.student.first_name} {user.student.last_name}.
+              </p>
+            )}
           </div>
           <div>
             <label htmlFor="role" className="text-sm font-medium text-brand-dark">Role</label>
