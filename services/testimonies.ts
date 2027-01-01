@@ -24,7 +24,6 @@ export interface TestimonyDraft {
   category: string;
   happened_on: string;
   occasion: string;
-  may_share: boolean;
 }
 
 /** What is being written lasts as long as the browser tab, also through a reload or signing in again. */
@@ -40,7 +39,6 @@ export const loadDraft = (userId: number, person: { name: string; email?: string
     category: '',
     happened_on: '',
     occasion: '',
-    may_share: false,
   };
   try {
     return { ...blank, ...JSON.parse(sessionStorage.getItem(draftKey(userId)) || '{}') };
@@ -58,14 +56,14 @@ export const keepDraft = (userId: number, draft: TestimonyDraft | null): void =>
   }
 };
 
-/** Sends a testimony to the ministry team in Rooted. Throws with words for the writer. */
+/** Sends a testimony to the ministry team in Rooted. The page says that it may be shared. Throws with words for the writer. */
 export const sendTestimony = async (draft: TestimonyDraft): Promise<void> => {
   let response: Response;
   try {
     response = await authorizedFetch(`${getApiBaseUrl()}/testimonies`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...draft, happened_on: draft.happened_on || null }),
+      body: JSON.stringify({ ...draft, happened_on: draft.happened_on || null, may_share: true }),
       signal: AbortSignal.timeout(20000),
     });
   } catch {
