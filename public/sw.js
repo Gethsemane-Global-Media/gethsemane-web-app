@@ -1,8 +1,10 @@
-const CACHE_VERSION = 'gethsemane-app-v8';
+const CACHE_VERSION = 'gethsemane-app-v9';
 // Bible versions people downloaded for offline reading. They outlive app updates.
 const BIBLES = 'gethsemane-bible-';
-// Downloaded books whose text was corrected in this version, fetched again once.
-const CORRECTED = ['philippians', '1-thessalonians', 'hebrews', 'revelation'].map((book) => `/bible/kjv/${book}.json`);
+// Raise this when the KJV text is corrected: devices that downloaded it then fetch it again once.
+const KJV_TEXT = '2';
+// Notes which downloaded books have the corrected text, so an interrupted refresh goes on later.
+const CORRECTED = 'gethsemane-corrected-texts';
 const STATIC_ASSETS = ['/manifest.json', '/images/logos/gkni-logo.png'];
 
 // The app's styling and lettering come from these addresses.
@@ -58,13 +60,29 @@ const keepLettering = async () => {
 const refreshCorrected = async () => {
   if (!(await caches.has(`${BIBLES}kjv`))) return;
   const cache = await caches.open(`${BIBLES}kjv`);
-  await Promise.allSettled(
-    CORRECTED.map(async (address) => {
-      if (!(await cache.match(address, ANY))) return;
+  const notes = await caches.open(CORRECTED);
+  const note = (address) => `/corrected/${KJV_TEXT}${address}`;
+  const waiting = (await cache.keys()).map((request) => new URL(request.url).pathname);
+
+  const work = async () => {
+    for (let address = waiting.shift(); address; address = waiting.shift()) {
+      if (await notes.match(note(address))) continue;
       const response = await fetch(address, { cache: 'reload' });
-      if (response.ok) await cache.put(address, response);
-    })
-  );
+      // A missing file can come back as the app's own page.
+      if (!response.ok || (response.headers.get('content-type') || '').includes('text/html')) continue;
+      // The person may have removed the download in the meantime.
+      if (!(await caches.has(`${BIBLES}kjv`))) return;
+      await cache.put(address, response);
+      await notes.put(note(address), new Response('done'));
+    }
+  };
+  await Promise.allSettled(Array.from({ length: 4 }, work));
+};
+
+let refreshing = null;
+const refreshOnce = () => {
+  refreshing = refreshing || refreshCorrected().finally(() => (refreshing = null));
+  return refreshing;
 };
 
 self.addEventListener('install', (event) => {
@@ -80,12 +98,17 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    Promise.all([
-      caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE_VERSION && !key.startsWith(BIBLES)).map((key) => caches.delete(key)))),
-      refreshCorrected(),
-    ])
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys.filter((key) => key !== CACHE_VERSION && key !== CORRECTED && !key.startsWith(BIBLES)).map((key) => caches.delete(key))
+        )
+      )
   );
   self.clients.claim();
+  // Not waited for: the app would stay blank until every book is here. It goes on at the next opening.
+  refreshOnce().catch(() => undefined);
 });
 
 self.addEventListener('message', (event) => {
@@ -97,6 +120,7 @@ self.addEventListener('message', (event) => {
     event.waitUntil(
       Promise.allSettled([
         keepLettering(),
+        refreshOnce(),
         event.data.stylesWork && caches.open(CACHE_VERSION).then((cache) => keep(cache, STYLES, { mode: 'no-cors' })),
       ])
     );

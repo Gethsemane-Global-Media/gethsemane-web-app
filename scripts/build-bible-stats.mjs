@@ -1,5 +1,7 @@
 // Counts the words and verses in every KJV chapter, so reading plans can be
-// planned by time. Run again only if the KJV files change:
+// planned by time. Running it again moves the days of plans people are reading now
+// (the group plan "New Testament in 3 Months" runs to 31 March 2027), even for a few
+// words' difference, so the counts from before the January 2027 text repair are kept:
 //   node scripts/build-bible-stats.mjs
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
