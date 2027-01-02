@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { GoogleIcon } from './icons/GoogleIcon';
 import { EmailIcon } from './icons/EmailIcon';
 import { GoogleAuthModal } from './GoogleAuthModal';
+import { AgreeNote } from './AgreeNote';
 
 interface SignUpFormProps {
   onNavigateToSignIn: () => void;
@@ -34,6 +35,7 @@ const SignUpForm: React.FC<SignUpFormProps> = ({ onNavigateToSignIn, onNavigateT
             Sign up with Google
           </button>
         </div>
+        <AgreeNote />
       </div>
       <div className="pb-4">
         <p className="text-center text-brand-secondary">

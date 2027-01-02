@@ -4,6 +4,7 @@ import { EyeIcon } from './icons/EyeIcon';
 import { EyeOffIcon } from './icons/EyeOffIcon';
 import { useAuth } from '../context/AuthContext';
 import { GoogleAuthModal } from './GoogleAuthModal';
+import { AgreeNote } from './AgreeNote';
 
 interface EmailSignUpFormProps {
   onNavigateToSignIn: () => void;
@@ -125,6 +126,7 @@ const EmailSignUpForm: React.FC<EmailSignUpFormProps> = ({ onNavigateToSignIn, o
               Sign up with Google
             </button>
           </div>
+          <AgreeNote />
         </div>
 
         <div className="pb-4 pt-6">

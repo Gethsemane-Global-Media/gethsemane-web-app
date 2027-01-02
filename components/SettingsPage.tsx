@@ -7,6 +7,7 @@ import { StudentIcon } from './icons/StudentIcon';
 import { ShareIcon } from './icons/ShareIcon';
 import { DownloadIcon } from './icons/DownloadIcon';
 import { APP_DOWNLOAD_URL } from '../services/appDownload';
+import { DELETE_ACCOUNT_URL, PRIVACY_URL, TERMS_URL } from '../services/legal';
 import { TelegramIcon, YouTubeIcon, FacebookIcon, InstagramIcon } from './icons/SocialIcons';
 import { WhatsAppIcon } from './icons/WhatsAppIcon';
 import { useUserProfile } from '../hooks/useUserProfile';
@@ -18,6 +19,12 @@ const APPEARANCES: { value: Appearance; label: string }[] = [
   { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
   { value: 'device', label: 'Same as device' },
+];
+
+const LEGAL_LINKS = [
+  { label: 'Privacy policy', href: PRIVACY_URL },
+  { label: 'Terms of use', href: TERMS_URL },
+  { label: 'Delete my account', href: DELETE_ACCOUNT_URL },
 ];
 
 interface SettingsPageProps {
@@ -238,6 +245,19 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
             <ShareIcon />
             <span>Share with friends</span>
           </button>
+          <nav aria-label="Privacy and terms" className="mt-6 flex flex-wrap justify-center gap-x-6 text-sm">
+            {LEGAL_LINKS.map(({ label, href }) => (
+              <a
+                key={href}
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-[44px] items-center text-brand-neutral underline hover:text-brand-dark"
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
         </section>
       </main>
 
