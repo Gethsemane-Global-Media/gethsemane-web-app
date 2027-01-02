@@ -32,7 +32,7 @@ import BiblePage from './BiblePage';
 import ReadingCompletedPage from './ReadingCompletedPage';
 import { useUserProfile } from '../hooks/useUserProfile';
 import { useAuth } from '../context/AuthContext';
-import { fetchLiveCommunityPlans, followGroup } from '../services/planService';
+import { fetchOfferedPlans, followGroup } from '../services/planService';
 import BookmarksPage from './BookmarksPage';
 import ReminderBanner from './ReminderBanner';
 import ServiceReminderBanner from './ServiceReminderBanner';
@@ -105,6 +105,12 @@ const getDailyCompletionKey = (planId: string) => {
   const today = new Date().toISOString().split('T')[0];
   return `dailyReadingCompleted-${planId}-${today}`;
 };
+
+/** A group's reading can change during the day, so there the plan itself says whether it is done. */
+const isDoneToday = (plan: Plan): boolean =>
+  plan.groupStart
+    ? plan.lastReadOn === toDayKey()
+    : window.localStorage.getItem(getDailyCompletionKey(plan.id)) === 'true';
 
 const viewFromHash = (): AppView => {
   const hash = window.location.hash.replace('#/', '').replace('#', '').split('?')[0];
@@ -220,6 +226,7 @@ const MainApp: React.FC = () => {
   const [profile] = useUserProfile();
   const [bibleNavTarget, setBibleNavTarget] = useState<BibleNavTarget | null>(null);
   const [planReadingSession, setPlanReadingSession] = useState<PlanReadingSession | null>(null);
+  const [offeredPlans, setOfferedPlans] = useState<Plan[]>([]);
   const [isDailyTaskCompleted, setIsDailyTaskCompleted] = useState(false);
   const [notificationSettings, setNotificationSettings] = useState(getStoredNotificationSettings);
   const [serviceReminderSettings, setServiceReminderSettings] = useState(getStoredServiceReminderSettings);
@@ -313,10 +320,19 @@ const MainApp: React.FC = () => {
     };
   }, [userId, studentId]);
 
+  // Group plans follow what the team offers, also the copies that arrive from the account later.
+  const isInGroup = userPlans.some(plan => plan.groupStart && !plan.removed);
   useEffect(() => {
-    if (!userPlansRef.current.some(plan => plan.groupStart && !plan.removed)) return;
-    void fetchLiveCommunityPlans().then(offered => setUserPlans(previous => previous.map(plan => followGroup(plan, offered))));
-  }, []);
+    if (!isInGroup) return;
+    void fetchOfferedPlans().then(offered => offered && setOfferedPlans(offered));
+  }, [isInGroup]);
+
+  useEffect(() => {
+    const followed = userPlans.map(plan => followGroup(plan, offeredPlans));
+    if (followed.every((plan, i) => plan === userPlans[i])) return;
+    setUserPlans(followed);
+    setSelectedPlan(open => followed[userPlans.findIndex(plan => plan === open)] ?? open);
+  }, [userPlans, offeredPlans]);
 
   // Push local changes (create, start, join, progress) to the account.
   useEffect(() => {
@@ -331,9 +347,7 @@ const MainApp: React.FC = () => {
       setIsDailyTaskCompleted(false);
       return;
     }
-    setIsDailyTaskCompleted(
-      window.localStorage.getItem(getDailyCompletionKey(activePlan.id)) === 'true'
-    );
+    setIsDailyTaskCompleted(isDoneToday(activePlan));
   }, [activePlan, currentView]);
 
   useEffect(() => {
@@ -416,8 +430,6 @@ const MainApp: React.FC = () => {
     return updated;
   };
 
-  const isDoneToday = (planId: string) => window.localStorage.getItem(getDailyCompletionKey(planId)) === 'true';
-
   const openEditor = (editor: { plan: Plan; isEditing: boolean } | null) => {
     setEditorPlan(editor);
     handleNavigation('createPlan');
@@ -425,7 +437,7 @@ const MainApp: React.FC = () => {
 
   const handleSavePlan = (draft: PlanDraft) => {
     if (editorPlan?.isEditing) {
-      updatePlan(applyPlanDraft(editorPlan.plan, draft, isDoneToday(editorPlan.plan.id)));
+      updatePlan(applyPlanDraft(editorPlan.plan, draft, isDoneToday(editorPlan.plan)));
     } else {
       const newPlan: Plan = {
         id: `user-plan-${Date.now()}`,
@@ -645,7 +657,7 @@ const MainApp: React.FC = () => {
                   key={editorPlan?.plan.id ?? 'new'}
                   plan={editorPlan?.plan}
                   isEditing={editorPlan?.isEditing}
-                  isDoneToday={!!editorPlan?.isEditing && isDoneToday(editorPlan.plan.id)}
+                  isDoneToday={!!editorPlan?.isEditing && isDoneToday(editorPlan.plan)}
                   onNavigateBack={() => handleNavigation(editorPlan ? 'planDetail' : 'plan')}
                   onSave={handleSavePlan}
                   onDelete={handleDeletePlan}
@@ -659,7 +671,7 @@ const MainApp: React.FC = () => {
                                   onStartPlan={handleStartPlan}
                                   onJoinPlan={handleStartPlan}
                                   onLeavePlan={handleLeavePlan}
-                                  isDoneToday={isDoneToday(selectedPlan.id)}
+                                  isDoneToday={isDoneToday(selectedPlan)}
                                   onStartReading={() => startPlanReading(selectedPlan)}
                                   onEditPlan={(plan) => openEditor({ plan, isEditing: visiblePlans.some(p => p.id === plan.id) })}
                                 />;
