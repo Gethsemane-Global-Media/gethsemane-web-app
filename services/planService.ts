@@ -3,7 +3,7 @@ import { builtInPlans, featuredCommunityPlans } from '../data/plans';
 import { Plan, PlanCategory } from '../types';
 import { BIBLE_CHAPTERS, NEW_TESTAMENT_BOOKS, OLD_TESTAMENT_BOOKS } from '../data/bibleBooks';
 import { getApiBaseUrl } from '../utils/apiConfig';
-import { completeDetails, daysBetween, fromDayKey } from '../utils/planSchedule';
+import { completeDetails, daysBetween, fromDayKey, getPlanReadings, getPlanToday, getReadingsRead, isSamePace, toDayKey } from '../utils/planSchedule';
 
 const SWR_PLANS_CACHE_KEY = 'rooted_community_plans_cache';
 
@@ -81,6 +81,7 @@ export const transformRemotePlanToPlan = (remote: RemoteCommunityPlan): Plan => 
   // Testament track covers the whole canon instead of a fraction of it.
   const totalChapters = books.reduce((sum, book) => sum + (BIBLE_CHAPTERS[book] || 0), 0);
   const planDays = Math.max(1, remote.duration_days || 0);
+  const chaptersPerDay = Math.max(1, Math.ceil(totalChapters / planDays));
 
   // Once the group has finished, the plan is one to read alone again.
   const groupStart =
@@ -101,11 +102,15 @@ export const transformRemotePlanToPlan = (remote: RemoteCommunityPlan): Plan => 
     details: {
       duration: `${remote.duration_days} days`,
       ends: 'Open Enrollment',
-      chaptersPerDay: Math.max(1, Math.ceil(totalChapters / planDays)),
+      chaptersPerDay,
       books,
       order: category === 'chronological' ? 'chronological' : undefined,
-      // A group ends on the day the team announced.
-      ...(groupStart && { pace: 'days' as const, targetDays: planDays }),
+      // A group ends on the day the team announced: with the same number of chapters
+      // every day when that fits (65 days of 4), otherwise with days of about equal length.
+      ...(groupStart &&
+        (Math.ceil(totalChapters / chaptersPerDay) === planDays
+          ? { pace: 'chapters' as const }
+          : { pace: 'days' as const, targetDays: planDays })),
     },
   };
 };
@@ -130,12 +135,8 @@ export function getCommunityPlans(): Plan[] {
   return [...builtInPlans, ...featuredCommunityPlans];
 }
 
-/**
- * Fetches fresh community plans from the Rooted backend.
- * An empty array is a valid answer (no active plans) and is cached as such; the
- * bundled fallback list is only used when the request itself fails.
- */
-export async function fetchLiveCommunityPlans(): Promise<Plan[]> {
+/** The plans Rooted offers right now, or null when it can't be reached. */
+export async function fetchOfferedPlans(): Promise<Plan[] | null> {
   const API_BASE_URL = getApiBaseUrl();
   try {
     const res = await fetch(`${API_BASE_URL}/community/plans`);
@@ -153,7 +154,16 @@ export async function fetchLiveCommunityPlans(): Promise<Plan[]> {
   } catch (err) {
     console.warn('Could not fetch live community plans from Rooted backend:', err);
   }
-  return getCommunityPlans();
+  return null;
+}
+
+/**
+ * Fetches fresh community plans from the Rooted backend.
+ * An empty array is a valid answer (no active plans) and is cached as such; the
+ * bundled fallback list is only used when the request itself fails.
+ */
+export async function fetchLiveCommunityPlans(): Promise<Plan[]> {
+  return (await fetchOfferedPlans()) ?? getCommunityPlans();
 }
 
 /** A plan as Rooted offers it now, with the group's day and counts. */
@@ -169,18 +179,46 @@ export function useCommunityPlan(id: string): Plan | undefined {
   return plans.find((plan) => plan.id === id);
 }
 
-/** Moves a member's copy along when the team changes the day their group starts. */
-export function followGroup(plan: Plan, offered: Plan[]): Plan {
-  const groupStart = plan.groupStart && offered.find(({ id }) => id === plan.id)?.groupStart;
-  if (!groupStart || groupStart === plan.groupStart) return plan;
-  const startDate = fromDayKey(groupStart);
-  const isAhead = daysBetween(startDate, new Date()) < 0;
+/**
+ * Gives a member's copy the group's new daily reading. What was read on earlier days
+ * stays read; a reading finished today is open again, because today's reading is another one.
+ */
+function followPace(plan: Plan, offer: Plan): Plan {
+  const isDoneToday = plan.lastReadOn === toDayKey();
+  const reopened = isDoneToday ? getPlanToday(plan)?.day?.readings ?? 0 : 0;
+  const readingsRead = Math.max(0, getReadingsRead(plan) - reopened);
+  const details = completeDetails(offer.details, plan.startDate);
   return {
     ...plan,
-    groupStart,
-    startDate,
-    ...(isAhead && { progress: 0, readingsRead: 0, lastReadOn: undefined }),
-    details: completeDetails(plan.details, startDate),
-    updatedAt: Date.now(),
+    title: offer.title,
+    description: offer.description,
+    longDescription: offer.longDescription,
+    details,
+    readingsRead,
+    progress: Math.min(100, Math.round((readingsRead / getPlanReadings(details).length) * 100)),
+    lastReadOn: isDoneToday ? undefined : plan.lastReadOn,
+    // Just after the last change, so that reading done since then on another device still wins.
+    updatedAt: (plan.updatedAt ?? 0) + 1,
   };
+}
+
+/** Moves a member's copy along when the team changes the day their group starts or its daily reading. */
+export function followGroup(plan: Plan, offered: Plan[]): Plan {
+  const offer = plan.groupStart && !plan.removed && offered.find(({ id }) => id === plan.id);
+  if (!offer || !offer.groupStart) return plan;
+  const { groupStart } = offer;
+  let followed = plan;
+  if (groupStart !== plan.groupStart) {
+    const startDate = fromDayKey(groupStart);
+    const isAhead = daysBetween(startDate, new Date()) < 0;
+    followed = {
+      ...plan,
+      groupStart,
+      startDate,
+      ...(isAhead && { progress: 0, readingsRead: 0, lastReadOn: undefined }),
+      details: completeDetails(plan.details, startDate),
+      updatedAt: Date.now(),
+    };
+  }
+  return isSamePace(followed.details, offer.details) ? followed : followPace(followed, offer);
 }
